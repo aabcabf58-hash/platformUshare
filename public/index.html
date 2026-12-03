@@ -3580,14 +3580,12 @@
                 return 'checking';
             }
 
-            if (
-                getDatabaseCheckSuccess(line) === false ||
-                hasRefreshWarning(phone)
-            ) {
-                return 'error';
+            const databaseStatus = getDatabaseCheckSuccess(line);
+            if (databaseStatus !== null) {
+                return databaseStatus ? 'success' : 'error';
             }
 
-            return 'success';
+            return hasRefreshWarning(phone) ? 'error' : 'success';
         }
 
         function renderDataStatusCell(line) {
