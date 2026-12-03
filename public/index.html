@@ -3495,11 +3495,10 @@
 
         function hasBalanceStatusError(line) {
             return (
-                !isValidBalanceValue(
-                    line?.balance
-                ) ||
-                hasRefreshWarning(
-                    line?.numberphone
+                !isValidBalanceValue(line?.balance) ||
+                (
+                    getDatabaseCheckSuccess(line) !== true &&
+                    hasRefreshWarning(line?.numberphone)
                 )
             );
         }
@@ -3769,6 +3768,9 @@
                 hasWarning
             );
 
+            row.classList.toggle('hover:bg-red-950/35', hasWarning);
+            row.classList.toggle('hover:bg-gray-700/30', !hasWarning);
+
             const box =
                 row.querySelector('.data-warning-box');
 
@@ -3804,9 +3806,7 @@
             linesData.forEach((line) => {
                 updateRowWarningBox(
                     line.numberphone,
-                    hasRefreshWarning(
-                        line.numberphone
-                    )
+                    hasBalanceStatusError(line)
                 );
             });
         }
