@@ -145,7 +145,7 @@
   <script src="./config.js"></script>
   <script src="./auth.js"></script>
   <script>
-    const BASE=window.APP_CONFIG?.API_BASE_URL||"https://api.zouzouamhaz.com",API={save:"/api/ushare/upsertServiceUshare",edit:"/api/ushare/editServiceUshare",all:"/api/ushare/getAllServicesUshare",total:"/api/ushare/totalServiseUshare",del:"/api/ushare/deleteServiceUshare"};let list=[],inlineDraft=null,inlineSaving=false,servicePage=1,serviceNewestFirst=false;const SERVICE_PAGE_SIZE=10;const form=document.getElementById("form"),tbody=document.getElementById("tbody"),msg=document.getElementById("msg");
+    const BASE=window.APP_CONFIG?.API_BASE_URL||"https://api.zouzouamhaz.com",API={save:"/api/ushare/upsertServiceUshare",edit:"/api/ushare/editServiceUshare",all:"/api/ushare/getAllServicesUshare",total:"/api/ushare/totalServiseUshare",del:"/api/ushare/deleteServiceUshare",requeue:"/api/ushare/requeueMachineOrder"};let list=[],inlineDraft=null,inlineSaving=false,servicePage=1,serviceNewestFirst=false;const SERVICE_PAGE_SIZE=10;const form=document.getElementById("form"),tbody=document.getElementById("tbody"),msg=document.getElementById("msg");
     const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;"),nul=v=>v===""?null:v,num=v=>v===""?null:Number(v),date=v=>{if(!v)return"—";const d=new Date(v);return Number.isNaN(d)?"—":d.toLocaleString()},dateIn=v=>{if(!v)return"";const d=new Date(v);return Number.isNaN(d)?"":d.toISOString().slice(0,16)};
     function theme(){document.documentElement.classList.toggle("light-mode");const light=document.documentElement.classList.contains("light-mode");document.getElementById("themeIcon").className=`fa-solid fa-${light?"moon":"sun"}`;document.getElementById("themeText").textContent=light?"Dark Mode":"Light Mode"}function note(t,bad=false){msg.textContent=t;msg.className=`mb-4 rounded-2xl border px-4 py-3 ${bad?"border-red-500 bg-red-900/30 text-red-200":"border-green-500 bg-green-900/30 text-green-200"}`}
     async function call(path,opt={}){const headers={...authHeaders()};if(opt.body)headers["Content-Type"]="application/json";const r=await fetch(BASE+path,{method:opt.method||"GET",headers,body:opt.body?JSON.stringify(opt.body):undefined}),raw=await r.text();let x={};try{x=raw?JSON.parse(raw):{}}catch{x={message:raw}}if(r.status===401)logout();if(!r.ok||x.success===false)throw Error(x.message||`Server returned ${r.status}`);return x}
@@ -260,6 +260,70 @@
         `<button type="button" onclick="goServicePage(${servicePage-1})" ${inlineSaving||servicePage===1?'disabled':''}>Previous</button>`+controls+
         `<button type="button" onclick="goServicePage(${servicePage+1})" ${inlineSaving||servicePage===pages?'disabled':''}>Next</button>`;
     }
+    const resendState = new Map();
+
+    function subscriberSlot(service, slot) {
+      return {
+        primary_number: String(service?.numberphone ?? "").trim(),
+        secondary_number: String(service?.[`n${slot}`] ?? "").trim(),
+        quota: Number(service?.[`b${slot}`]),
+      };
+    }
+
+    function renderSubscriber(service, index, slot) {
+      const data = subscriberSlot(service, slot);
+      const bundle = esc(service[`b${slot}`]);
+      if (!data.secondary_number) return `<td>— / ${bundle || "—"}</td>`;
+
+      const key = JSON.stringify(data);
+      const state = resendState.get(key);
+      const canResend = data.primary_number && Number.isFinite(data.quota) && data.quota > 0;
+      return `<td>
+        <div class="flex items-center gap-2">
+          <span>${esc(data.secondary_number)} / ${bundle || "—"}</span>
+          <button type="button" data-resend-key="${esc(key)}"
+            onclick="resendSubscriber(${index}, ${slot}, this)"
+            aria-label="Resend invitation for ${esc(data.secondary_number)}"
+            title="${canResend ? 'Resend invitation' : 'A valid primary number and bundle are required'}"
+            class="rounded-lg bg-blue-600 px-2 py-1 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+            ${!canResend || state?.pending ? "disabled" : ""}>${state?.pending ? "Sending…" : "Resend"}</button>
+        </div>
+        <p role="status" class="mt-1 max-w-60 whitespace-normal text-xs ${state?.error ? "text-red-400" : "text-gray-400"}">${esc(state?.message)}</p>
+      </td>`;
+    }
+
+    function updateResendStatus(key, state) {
+      resendState.set(key, state);
+      const button = [...tbody.querySelectorAll("button[data-resend-key]")]
+        .find(button => button.dataset.resendKey === key);
+      if (!button) return;
+      button.disabled = state.pending;
+      button.textContent = state.pending ? "Sending…" : "Resend";
+      const status = button.closest("td").querySelector('[role="status"]');
+      status.textContent = state.message;
+      status.classList.toggle("text-red-400", Boolean(state.error));
+      status.classList.toggle("text-gray-400", !state.error);
+    }
+
+    async function resendSubscriber(index, slot, button) {
+      const data = subscriberSlot(list[index], slot);
+      const key = JSON.stringify(data);
+      if (button.dataset.resendKey !== key || resendState.get(key)?.pending ||
+          !data.primary_number || !data.secondary_number ||
+          !Number.isFinite(data.quota) || data.quota <= 0) return;
+
+      updateResendStatus(key, { pending: true, message: "Sending request…" });
+      try {
+        const result = await call(API.requeue, { method: "POST", body: data });
+        if (result.success !== true) throw Error(result.message || "Unexpected response from the server.");
+        const machine = result.data?.machine_number;
+        const message = machine ? `Queued for machine ${machine}.` : "Request queued.";
+        updateResendStatus(key, { pending: false, message });
+      } catch (error) {
+        updateResendStatus(key, { pending: false, error: true, message: error.message });
+      }
+    }
+
     function draw(){
       const rows=filteredServices();
       drawServicePagination(rows.length);
@@ -276,7 +340,7 @@
             <td>${inlineInput('service_started_at','date')}</td>
             <td><div class="flex gap-2"><button type="button" onclick="saveInline()" ${inlineSaving?'disabled':''} class="btn bg-green-600">${inlineSaving?'Saving…':'Save'}</button><button type="button" onclick="cancelInline()" ${inlineSaving?'disabled':''} class="btn bg-gray-700">Cancel</button></div></td></tr>`;
         }
-        return `<tr class="bg-gray-800 hover:bg-gray-700/40"><td class="font-bold text-orange-300">${esc(s.numberphone)}</td><td>${esc(s.primary_bundle)}</td><td>${esc(s.n1)} / ${esc(s.b1)}</td><td>${esc(s.n2)} / ${esc(s.b2)}</td><td>${esc(s.n3)} / ${esc(s.b3)}</td><td class="text-gray-400">${esc(date(s.service_started_at))}</td><td><div class="flex gap-2"><button type="button" onclick="edit(${i})" ${inlineSaving?'disabled':''} class="btn bg-blue-600"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="removeSavedRow(${i})" ${inlineSaving?'disabled':''} class="btn bg-red-600"><i class="fa-solid fa-trash"></i></button></div></td></tr>`;
+        return `<tr class="bg-gray-800 hover:bg-gray-700/40"><td class="font-bold text-orange-300">${esc(s.numberphone)}</td><td>${esc(s.primary_bundle)}</td>${renderSubscriber(s,i,1)}${renderSubscriber(s,i,2)}${renderSubscriber(s,i,3)}<td class="text-gray-400">${esc(date(s.service_started_at))}</td><td><div class="flex gap-2"><button type="button" onclick="edit(${i})" ${inlineSaving?'disabled':''} class="btn bg-blue-600"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="removeSavedRow(${i})" ${inlineSaving?'disabled':''} class="btn bg-red-600"><i class="fa-solid fa-trash"></i></button></div></td></tr>`;
       }).join("");
     }
     function newRow(){
