@@ -234,6 +234,9 @@
       }
       body.innerHTML = orders.map((order) => {
         const pending = String(order.status).toLowerCase() === "pending";
+        const isUshare = [order.unit, order.item_type].some(
+          (value) => String(value ?? "").trim().toUpperCase() === "USHARE"
+        );
         return `<tr>
           <td class="p-3 font-mono font-black">#${escapeHtml(order.id)}</td>
           <td class="p-3"><div>${escapeHtml(order.client_numberphone)}</div><div class="text-xs text-gray-400">→ ${escapeHtml(order.target_identifier)}</div></td>
@@ -242,7 +245,7 @@
           <td class="p-3 font-black">${Number(order.item_price || 0).toLocaleString()} ${escapeHtml(order.currency)}</td>
           <td class="p-3">${badge(order.status)}</td>
           <td class="p-3 text-xs">${order.created_at ? new Date(order.created_at).toLocaleString() : "—"}</td>
-          <td class="p-3">${pending ? `<div class="flex gap-2"><button onclick="editStatus(${Number(order.id)}, 'completed')" class="rounded-lg bg-green-600 px-3 py-2 text-xs font-bold">Complete</button><button onclick="editStatus(${Number(order.id)}, 'returned')" class="rounded-lg bg-red-600 px-3 py-2 text-xs font-bold">Return</button></div>` : "—"}</td>
+          <td class="p-3">${pending ? `<div class="flex gap-2"><button onclick="editStatus(${Number(order.id)}, 'completed', ${isUshare})" class="rounded-lg bg-green-600 px-3 py-2 text-xs font-bold">Complete</button><button onclick="editStatus(${Number(order.id)}, 'returned')" class="rounded-lg bg-red-600 px-3 py-2 text-xs font-bold">Return</button></div>` : "—"}</td>
         </tr>`;
       }).join("");
     }
@@ -261,13 +264,33 @@
       }
     }
 
-    async function editStatus(orderId, orderStatus) {
-      let note = null;
-      if (orderStatus === "returned") {
-        note = window.prompt("Reason for returning this order:") ?? "";
-        if (!note.trim()) return;
+    async function editStatus(orderId, orderStatus, isUshare = false) {
+      const isReturn = orderStatus === "returned";
+      const needsActivationNumber = isUshare && orderStatus === "completed";
+      let promptText = "Completion note (optional):";
+      if (isReturn) promptText = "Reason for returning this order:";
+      if (needsActivationNumber) promptText = "Enter the 8-digit UShare activation number:";
+      const input = window.prompt(promptText);
+      if (input === null) return;
+
+      let note = input.trim();
+      if (isReturn && !note) return;
+      if (needsActivationNumber) {
+        const activationNumber = note;
+        if (!/^\d{8}$/.test(activationNumber)) {
+          showMessage("Enter a valid 8-digit UShare activation number.", "error");
+          return;
+        }
+
+        const smsTo = "1323";
+        note = JSON.stringify({
+          message_ar: `لتفعيل الخدمة، أرسل الرقم ${activationNumber} برسالة SMS إلى ${smsTo}.`,
+          message_en: `To activate, SMS ${activationNumber} to ${smsTo}.`,
+          activation_number: activationNumber,
+          activation_sms_to: smsTo,
+        });
       }
-      if (!window.confirm(orderStatus === "returned" ? "Return this order and refund the wallet?" : "Mark this order as completed?")) return;
+      if (!window.confirm(isReturn ? "Return this order and refund the wallet?" : "Mark this order as completed?")) return;
       try {
         const result = await api("/orders/editOrderStatus", { method: "PUT", body: { order_id: orderId, status: orderStatus, note } });
         showMessage(result.message || "Order updated successfully");
