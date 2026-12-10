@@ -432,7 +432,7 @@
                     throw new Error(result?.message || `Server returned ${response.status}`);
                 }
 
-                const data = Array.isArray(result) ? result : result?.data;
+                const data = [result, result?.numbers, result?.data].find(Array.isArray);
                 if (result?.success === false || !Array.isArray(data)) {
                     throw new Error(result?.message || 'The server returned an invalid response.');
                 }
