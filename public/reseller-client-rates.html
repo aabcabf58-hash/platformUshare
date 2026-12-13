@@ -186,19 +186,20 @@
       <div class="flex flex-col gap-3 border-b border-gray-700 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 class="text-lg font-black text-white">All reseller rate records</h3>
-          <p class="mt-1 text-xs text-gray-400">Search by client number or reseller number.</p>
+          <p class="mt-1 text-xs text-gray-400">Search by client name, client number or reseller number.</p>
         </div>
         <label class="relative block w-full sm:max-w-sm">
           <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
-          <input id="search-input" type="search" oninput="renderRows()" placeholder="Search phone number..." class="w-full rounded-xl border border-gray-600 bg-gray-900 py-3 pl-11 pr-4 text-sm text-white outline-none transition focus:border-fuchsia-500">
+          <input id="search-input" type="search" oninput="renderRows()" placeholder="Search name or phone number..." class="w-full rounded-xl border border-gray-600 bg-gray-900 py-3 pl-11 pr-4 text-sm text-white outline-none transition focus:border-fuchsia-500">
         </label>
       </div>
 
       <div class="table-scroll overflow-auto">
-        <table class="data-table min-w-[1850px] w-full border-collapse text-left">
+        <table class="data-table min-w-[2050px] w-full border-collapse text-left">
           <thead class="sticky top-0 z-10 bg-gray-900 text-[11px] uppercase tracking-wide text-gray-400">
             <tr>
               <th class="border-b border-gray-700 px-4 py-3">#</th>
+              <th class="border-b border-gray-700 px-4 py-3">Client Name</th>
               <th class="border-b border-gray-700 px-4 py-3">Client Numberphone</th>
               <th class="border-b border-gray-700 px-4 py-3">Reseller Numberphone</th>
               <th class="border-b border-gray-700 px-4 py-3 text-center">Balance %</th>
@@ -209,6 +210,7 @@
               <th class="border-b border-gray-700 px-4 py-3 text-center">Booster %</th>
               <th class="border-b border-gray-700 px-4 py-3 text-center">Gift %</th>
               <th class="border-b border-gray-700 px-4 py-3 text-center">UShare %</th>
+              <th class="border-b border-gray-700 px-4 py-3 text-center">Other %</th>
               <th class="border-b border-gray-700 px-4 py-3 text-center">Active</th>
               <th class="border-b border-gray-700 px-4 py-3">Created At</th>
               <th class="border-b border-gray-700 px-4 py-3">Updated At</th>
@@ -216,7 +218,7 @@
             </tr>
           </thead>
           <tbody id="rates-table-body" class="divide-y divide-gray-700/80">
-            <tr><td colspan="15" class="px-4 py-14 text-center text-gray-400"><i class="fa-solid fa-spinner loading-spin mb-3 block text-3xl text-fuchsia-400"></i>Loading rate records...</td></tr>
+            <tr><td colspan="17" class="px-4 py-14 text-center text-gray-400"><i class="fa-solid fa-spinner loading-spin mb-3 block text-3xl text-fuchsia-400"></i>Loading rate records...</td></tr>
           </tbody>
         </table>
       </div>
@@ -260,6 +262,7 @@
       ["booster_percent", "Booster %"],
       ["gift_percent", "Gift %"],
       ["ushare_percent", "UShare %"],
+      ["other", "Other %"],
     ];
 
     const API_PATHS = {
@@ -321,13 +324,14 @@
     function renderRows() {
       const query = String(document.getElementById("search-input").value || "").trim().toLowerCase();
       const rows = allRates.filter((row) =>
+        String(row.name_user ?? "").toLowerCase().includes(query) ||
         String(row.client_numberphone ?? "").toLowerCase().includes(query) ||
         String(row.reseller_numberphone ?? "").toLowerCase().includes(query)
       );
       const tbody = document.getElementById("rates-table-body");
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="15" class="px-4 py-14 text-center text-gray-500">No rate records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="17" class="px-4 py-14 text-center text-gray-500">No rate records found.</td></tr>`;
         return;
       }
 
@@ -337,6 +341,7 @@
         return `
           <tr class="transition hover:bg-gray-700/40">
             <td class="border-b border-gray-700 px-4 py-3 text-xs font-bold text-gray-500">${index + 1}</td>
+            <td class="border-b border-gray-700 px-4 py-3 font-semibold text-white" dir="auto">${escapeHtml(row.name_user || "-")}</td>
             <td class="number-cell whitespace-nowrap border-b border-gray-700 px-4 py-3 font-mono font-bold text-white">${escapeHtml(clientPhone)}</td>
             <td class="number-cell whitespace-nowrap border-b border-gray-700 px-4 py-3 font-mono text-gray-300">${escapeHtml(row.reseller_numberphone ?? "-")}</td>
             ${rateCells}
@@ -356,7 +361,8 @@
       if (!row) return;
 
       document.getElementById("edit-client-numberphone").value = clientPhone;
-      document.getElementById("edit-client-label").textContent = `Client: ${clientPhone} · Reseller: ${row.reseller_numberphone ?? "-"}`;
+      const clientLabel = row.name_user ? `${row.name_user} (${clientPhone})` : clientPhone;
+      document.getElementById("edit-client-label").textContent = `Client: ${clientLabel} · Reseller: ${row.reseller_numberphone ?? "-"}`;
       RATE_FIELDS.forEach(([field]) => {
         const value = row[field];
         document.getElementById(`rate-${field}`).value = value === null || value === undefined ? "" : String(value);
