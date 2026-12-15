@@ -225,6 +225,7 @@
 
         .group-line-actions {
             display: flex;
+            flex-wrap: wrap;
             min-width: 0;
             align-items: center;
             justify-content: flex-end;
@@ -1233,6 +1234,11 @@
                         '<button type="button" onclick="changeLineGroup(\'' + escapedPhone + '\', \'' + escapedGroupId + '\', this)" class="border border-amber-700 bg-amber-500/10 text-amber-300 hover:bg-amber-600 hover:text-white" title="Change group">' +
                             '<i class="fa-solid fa-pen-to-square text-[10px]"></i>' +
                         '</button>' +
+                        '<button type="button" data-service-line-add data-phone="' + escapeHtml(phone.trim()) + '" onclick="openServicePreview([this.dataset.phone])" ' +
+                            (servicePreviewBusy ? 'disabled ' : '') +
+                            'class="border border-emerald-700 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-600 hover:text-white disabled:opacity-50" title="Add to UShare" aria-label="Add to UShare">' +
+                            '<i class="fa-solid fa-circle-plus text-[10px]" aria-hidden="true"></i>' +
+                        '</button>' +
                         '<button type="button" onclick="copyLine(\'' + escapedPhone + '\')" class="border border-purple-700 bg-purple-500/10 text-purple-300 hover:bg-purple-600 hover:text-white" title="Copy number">' +
                             '<i class="fa-solid fa-copy text-[10px]"></i>' +
                         '</button>' +
@@ -1396,7 +1402,7 @@
             const countEl = document.getElementById('selected-group-lines-count');
             if (countEl) countEl.textContent = String(count);
             ['move-selected-lines-button','remove-selected-lines-button','add-selected-services-button'].forEach((id)=>{ const el=document.getElementById(id); if(el) el.disabled=count===0||servicePreviewBusy; });
-            document.querySelectorAll('[data-service-group-add]').forEach(el=>el.disabled=servicePreviewBusy);
+            document.querySelectorAll('[data-service-group-add], [data-service-line-add]').forEach(el=>el.disabled=servicePreviewBusy);
         }
         function toggleGroupLineSelection(phone, checked) { const value=String(phone||'').trim(); if(!value)return; checked?selectedGroupLinePhones.add(value):selectedGroupLinePhones.delete(value); updateSelectedGroupLinesUi(); }
         function clearSelectedGroupLines(){ selectedGroupLinePhones.clear(); document.querySelectorAll('[data-group-line-select]').forEach(el=>el.checked=false); updateSelectedGroupLinesUi(); }
