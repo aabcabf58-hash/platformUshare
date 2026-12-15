@@ -1021,26 +1021,9 @@
         }
 
         function getSavedCheckStatus(line) {
-            const rawSuccess = line?.check_success ?? line?.checkSuccess ??
-                line?.last_check_success ?? line?.lastCheckSuccess;
-            const success = String(rawSuccess ?? '').trim().toLowerCase();
-            if (success === 'true') return 'successful';
-            if (success === 'false') return 'failed';
-
-            const status = String(
-                line?.check_status ?? line?.checkStatus ?? line?.last_check_status ??
-                line?.lastCheckStatus ?? line?.refresh_status ?? line?.refreshStatus ??
-                line?.status_check ?? line?.statusCheck ?? ''
-            ).trim().toLowerCase();
-
-            if (['successful', 'success', 'succeeded', 'passed', 'ok', 'true'].includes(status)) {
-                return 'successful';
-            }
-            if (['failed', 'fail', 'error', 'unsuccessful', 'false'].includes(status) ||
-                line?.check_error || line?.last_check_error || line?.checkError || line?.lastCheckError) {
-                return 'failed';
-            }
-            return status;
+            if (line?.check_success === true) return 'successful';
+            if (line?.check_success === false) return 'failed';
+            return '';
         }
 
         function normalizeCalendarDate(value) {
