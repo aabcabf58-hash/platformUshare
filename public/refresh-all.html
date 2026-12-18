@@ -270,6 +270,17 @@
                         <option value="successful">Successful checks only</option>
                     </select>
                 </label>
+
+                <label class="block rounded-xl border border-gray-700 bg-gray-800/60 p-3">
+                    <span class="font-semibold text-white">Group Name</span>
+                    <select
+                        id="group-filter-select"
+                        onchange="applyConditions()"
+                        class="mt-3 w-full cursor-pointer rounded-xl border border-gray-600 bg-gray-900 px-3 py-2.5 font-semibold text-white outline-none focus:border-orange-500"
+                    >
+                        <option value="">All groups</option>
+                    </select>
+                </label>
             </div>
 
             <div class="mt-4 border-t border-gray-700 pt-4">
@@ -438,6 +449,7 @@
                 }
 
                 linesData = data;
+                updateGroupOptions();
                 loadedSource = source;
                 showStatus(`${linesData.length} number(s) loaded for ${source.label}.`, 'success');
             } catch (error) {
@@ -453,7 +465,22 @@
             }
         }
 
+        function updateGroupOptions() {
+            const select = getElement('group-filter-select');
+            const selected = select.value;
+            const groups = new Set(linesData.map((line) => normalizeGroupId(line?.group_id)).filter(Boolean));
+            if (selected) groups.add(selected);
+
+            const options = [...groups].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+            select.replaceChildren(new Option('All groups', ''));
+            for (const group of options) {
+                select.add(new Option(group, group));
+            }
+            select.value = selected;
+        }
+
         function setLoadingState(loading) {
+            getElement('group-filter-select').disabled = loading;
             const button = getElement('reload-data-button');
             button.disabled = loading;
             button.innerHTML = loading
@@ -475,6 +502,8 @@
             subscriptionTo = null;
             calendarMonth = null;
             getElement('check-result-filter-select').value = 'all';
+            getElement('group-filter-select').value = '';
+            updateGroupOptions();
             changeServiceFilter();
         }
 
@@ -600,6 +629,7 @@
                 includePrefixes: Boolean(prefixInput),
                 prefixes: parsePrefixes(prefixInput),
                 serviceFilter,
+                groupId: getElement('group-filter-select').value,
                 checkResultFilter: getElement('check-result-filter-select').value
             };
         }
@@ -660,6 +690,10 @@
                            (subscriptionDate < conditions.subscriptionFrom || subscriptionDate > conditions.subscriptionTo)) {
                     reasons.push('Activation date is outside the selected range');
                 }
+            }
+
+            if (conditions.groupId && normalizeGroupId(line?.group_id) !== conditions.groupId) {
+                reasons.push(`Group does not match: ${conditions.groupId}`);
             }
 
             if (conditions.checkResultFilter !== 'all' &&
@@ -1011,7 +1045,8 @@
                 'included-prefixes-input',
                 'subscription-date-range',
                 'service-filter-select',
-                'check-result-filter-select'
+                'check-result-filter-select',
+                'group-filter-select'
             ].forEach((id) => {
                 const element = getElement(id);
                 if (element) {
@@ -1140,6 +1175,10 @@
         }
 
         function formatGroupId(value) {
+            return normalizeGroupId(value) || '-';
+        }
+
+        function normalizeGroupId(value) {
             const text = String(value ?? '').trim();
 
             return (
@@ -1148,7 +1187,7 @@
                 text.toLowerCase() !== 'null'
             )
                 ? text
-                : '-';
+                : '';
         }
 
         function normalizePhone(value) {
