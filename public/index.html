@@ -807,7 +807,7 @@
                 >
 
                 <p class="mt-2 text-xs text-gray-500">
-                    Group ID can be a word or a number. One request is used for all selected lines.
+                    Group ID can be a word or a number. Requests contain up to 50 selected lines.
                 </p>
 
                 <div
@@ -834,6 +834,40 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Group Update Results Modal -->
+    <div id="group-results-modal" role="dialog" aria-modal="true" aria-labelledby="group-results-title"
+        class="fixed inset-0 z-[115] hidden items-center justify-center bg-black/70 p-4"
+        onclick="if (event.target === this) closeGroupResultsModal()">
+        <div class="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl border border-gray-700 bg-gray-800 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-gray-700 p-5">
+                <h2 id="group-results-title" class="text-lg font-bold text-white">Group Update Results</h2>
+                <button type="button" onclick="closeGroupResultsModal()" aria-label="Close results"
+                    class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-gray-700 text-gray-300 hover:bg-red-500 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="min-h-0 overflow-y-auto p-5">
+                <div id="group-results-summary" class="grid grid-cols-3 gap-2 text-center"></div>
+                <p id="group-results-detail" class="mt-3 text-xs text-gray-400" aria-live="polite"></p>
+                <div id="group-results-failures" class="mt-4 hidden">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-gray-200">Numbers not updated</h3>
+                        <button type="button" id="group-results-copy-all"
+                            class="cursor-pointer rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                            <i class="fa-solid fa-copy"></i> Copy all
+                        </button>
+                    </div>
+                    <div id="group-results-list" class="space-y-2"></div>
+                </div>
+                <p id="group-results-copy-status" class="mt-3 min-h-4 text-xs text-gray-400" aria-live="polite"></p>
+            </div>
+            <div class="border-t border-gray-700 p-4">
+                <button type="button" onclick="closeGroupResultsModal()"
+                    class="w-full cursor-pointer rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700">Done</button>
+            </div>
         </div>
     </div>
 
@@ -1918,6 +1952,12 @@
 
         document.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') {
+                return;
+            }
+
+            const resultsModal = document.getElementById('group-results-modal');
+            if (resultsModal && !resultsModal.classList.contains('hidden')) {
+                closeGroupResultsModal();
                 return;
             }
 
@@ -5253,386 +5293,207 @@
             });
         }
 
-        async function removeSelectedFromGroup() {
-            if (isGroupUpdating) {
-                return;
-            }
+        function closeGroupResultsModal() {
+            const modal = document.getElementById('group-results-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        }
 
-            const selectedPhones = [
-                ...new Set(
-                    getSelectedPhoneNumbers()
-                        .map((phone) =>
-                            String(phone ?? '').trim()
-                        )
-                        .filter(Boolean)
-                )
-            ];
-
-            if (selectedPhones.length === 0) {
-                showGlobalStatus(
-                    'Select at least one line first.',
-                    'error'
-                );
-                return;
-            }
-
-            const confirmed = confirm(
-                `Remove ${selectedPhones.length} selected line(s) from their groups? Each number will be sent in a separate request. Successful removals will remain applied even if other numbers fail.`
-            );
-
-            if (!confirmed) {
-                return;
-            }
-
-            isGroupUpdating = true;
-            updateSelectedCount();
-
-            const successfulPhones = [];
-            const failedItems = [];
-
-            /*
-             * Every call below contains one number only:
-             * numberphones: [phone]
-             *
-             * Five independent requests may run together for speed,
-             * but no request contains more than one phone number.
-             */
-            const concurrency = 5;
-
-            try {
-                for (
-                    let startIndex = 0;
-                    startIndex < selectedPhones.length;
-                    startIndex += concurrency
-                ) {
-                    const batch = selectedPhones.slice(
-                        startIndex,
-                        startIndex + concurrency
-                    );
-
-                    showGlobalStatus(
-                        `Removing numbers from groups: ${startIndex}/${selectedPhones.length} completed...`,
-                        'info'
-                    );
-
-                    const batchResults = await Promise.all(
-                        batch.map(async (phone) => {
-                            const result =
-                                await sendEditGroupRequest(
-                                    [phone],
-                                    '0'
-                                );
-
-                            try {
-                                await refreshOneLineFromDatabase(
-                                    phone
-                                );
-                            } catch (refreshError) {
-                                result.success = false;
-                                result.message =
-                                    result.message ||
-                                    refreshError.message;
-                            }
-
-                            deselectOneNumberphone(phone);
-
-                            return {
-                                phone,
-                                result
-                            };
-                        })
-                    );
-
-                    batchResults.forEach(
-                        ({ phone, result }) => {
-                            const explicitUpdatedCount =
-                                result.updated_count ??
-                                (
-                                    Array.isArray(result.data)
-                                        ? result.data.length
-                                        : null
-                                );
-
-                            const notFoundCount = Number(
-                                result.not_found_count ?? 0
-                            );
-
-                            const hasExplicitZeroUpdate =
-                                explicitUpdatedCount !== null &&
-                                Number(explicitUpdatedCount) <= 0;
-
-                            const succeeded =
-                                result.success === true &&
-                                notFoundCount === 0 &&
-                                !hasExplicitZeroUpdate;
-
-                            if (succeeded) {
-                                successfulPhones.push(phone);
-                                return;
-                            }
-
-                            failedItems.push({
-                                phone,
-                                message:
-                                    result.message ||
-                                    (
-                                        notFoundCount > 0
-                                            ? 'Number was not found.'
-                                            : 'The group was not removed.'
-                                    )
-                            });
-                        }
-                    );
-                }
-
-                /*
-                 * Keep failed numbers selected when they are visible on the
-                 * current page so they can be retried.
-                 */
-                const failedPhoneSet = new Set(
-                    failedItems.map(
-                        (item) => item.phone
-                    )
-                );
-
-                document
-                    .querySelectorAll('.line-checkbox')
-                    .forEach((checkbox) => {
-                        checkbox.checked =
-                            failedPhoneSet.has(
-                                String(
-                                    checkbox.value ?? ''
-                                ).trim()
-                            );
-                    });
-
-                const failedText =
-                    failedItems.length > 0
-                        ? failedItems
-                            .map(
-                                (item) =>
-                                    `${item.phone}: ${item.message}`
-                            )
-                            .join(' | ')
-                        : '';
-
-                const finalMessage =
-                    failedItems.length === 0
-                        ? `Removed ${successfulPhones.length} number(s) from their groups successfully. Every number was sent in a separate request.`
-                        : `Removed successfully: ${successfulPhones.length}. Failed: ${failedItems.length}. Successful removals were kept. Failed numbers: ${failedText}`;
-
-                showGlobalStatus(
-                    finalMessage,
-                    failedItems.length === 0
-                        ? 'success'
-                        : 'error'
-                );
-            } catch (error) {
-                showGlobalStatus(
-                    error.message ||
-                    'An unexpected error occurred while removing groups.',
-                    'error'
-                );
-            } finally {
-                isGroupUpdating = false;
-                updateSelectedCount();
+        async function copyGroupResultNumbers(phones, button) {
+            const copied = await copyTextToClipboard(phones.join('\n'));
+            document.getElementById('group-results-copy-status').textContent =
+                copied ? 'Copied successfully.' : 'Unable to copy.';
+            if (copied && button) {
+                const oldHtml = button.innerHTML;
+                button.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+                setTimeout(() => {
+                    if (button.isConnected) button.innerHTML = oldHtml;
+                }, 1000);
             }
         }
 
-        async function updateSelectedGroupId(
-            groupId,
-            options = {}
-        ) {
-            if (isGroupUpdating) {
-                return;
+        function showGroupResults(summary) {
+            const { requested, updated, unchanged, failures } = summary;
+            const modal = document.getElementById('group-results-modal');
+            const counts = [
+                ['Requested', requested, 'text-gray-200'],
+                ['Updated', updated, 'text-green-500'],
+                ['Not updated', failures.length, 'text-red-500'],
+            ];
+
+            const summaryBox = document.getElementById('group-results-summary');
+            summaryBox.replaceChildren();
+            for (const [label, count, color] of counts) {
+                const tile = document.createElement('div');
+                tile.className = 'rounded-xl border border-gray-700 bg-gray-900 p-3';
+                const number = document.createElement('div');
+                number.className = 'text-2xl font-bold ' + color;
+                number.textContent = count;
+                const caption = document.createElement('div');
+                caption.className = 'text-xs text-gray-400';
+                caption.textContent = label;
+                tile.append(number, caption);
+                summaryBox.appendChild(tile);
             }
 
-            const selectedPhones =
-                getSelectedPhoneNumbers();
+            const unknown = failures.filter(item => item.unconfirmed).length;
+            document.getElementById('group-results-detail').textContent = [
+                unchanged ? `${unchanged} already in the requested group.` : '',
+                unknown ? `${unknown} update(s) not confirmed. Refresh before retrying.` : '',
+            ].filter(Boolean).join(' ');
 
-            if (selectedPhones.length === 0) {
-                showGlobalStatus(
-                    'Select at least one line first.',
-                    'error'
-                );
+            const failuresBox = document.getElementById('group-results-failures');
+            failuresBox.classList.toggle('hidden', failures.length === 0);
+            const list = document.getElementById('group-results-list');
+            list.replaceChildren();
+            for (const item of failures) {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 rounded-xl border border-gray-700 bg-gray-900 p-3';
+                const info = document.createElement('div');
+                info.className = 'min-w-0';
+                const phone = document.createElement('div');
+                phone.className = 'break-all font-mono text-sm font-bold text-gray-200';
+                phone.textContent = item.phone;
+                const reason = document.createElement('div');
+                reason.className = 'text-xs text-red-500';
+                reason.textContent = item.unconfirmed ? 'Update not confirmed' : 'Cannot edit group';
+                info.append(phone, reason);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'shrink-0 cursor-pointer rounded-lg border border-gray-600 px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-gray-700';
+                button.innerHTML = '<i class="fa-solid fa-copy"></i> Copy';
+                button.setAttribute('aria-label', 'Copy ' + item.phone);
+                button.onclick = () => copyGroupResultNumbers([item.phone], button);
+                row.append(info, button);
+                list.appendChild(row);
+            }
+            const copyAll = document.getElementById('group-results-copy-all');
+            copyAll.onclick = () => copyGroupResultNumbers(failures.map(item => item.phone), copyAll);
+            document.getElementById('group-results-copy-status').textContent = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        async function removeSelectedFromGroup() {
+            if (isGroupUpdating) return;
+            const selectedPhones = getSelectedPhoneNumbers();
+            if (!selectedPhones.length) {
+                showGlobalStatus('Select at least one line first.', 'error');
                 return;
             }
+            if (!confirm(`Remove ${selectedPhones.length} selected line(s) from their groups?`)) return;
+            await updateSelectedGroupId('0');
+        }
 
-            if (selectedPhones.length > 50) {
-                const message =
-                    'You can update a maximum of 50 lines at once.';
+        // Interpret the new editGroup response per number; do not treat HTTP 200
+        // alone as confirmation that every selected line was updated.
+        function classifyGroupResponse(phones, result) {
+            const toPhone = item => String(
+                typeof item === 'object' && item !== null ? item.numberphone : item
+            ).trim();
+            const updatedRows = Array.isArray(result.data) ? result.data : [];
+            const updated = new Map(updatedRows.filter(row =>
+                row && typeof row === 'object' && row.numberphone != null && row.group_id != null
+            ).map(row => [toPhone(row), row.group_id]));
+            const blocked = new Set((Array.isArray(result.blocked_numbers) ? result.blocked_numbers : []).map(toPhone));
+            const unchanged = new Set((Array.isArray(result.unchanged_numbers) ? result.unchanged_numbers : []).map(toPhone));
+            const missing = new Set((Array.isArray(result.not_found_numbers) ? result.not_found_numbers : []).map(toPhone));
+            return phones.map(phone => {
+                if (result.success !== true) return { phone, state: 'unconfirmed' };
+                if (blocked.has(phone) || missing.has(phone)) return { phone, state: 'blocked' };
+                if (updated.has(phone)) return { phone, state: 'updated', groupId: updated.get(phone) };
+                if (unchanged.has(phone)) return { phone, state: 'unchanged' };
+                return { phone, state: 'unconfirmed' };
+            });
+        }
 
-                showGlobalStatus(message, 'error');
+        async function updateSelectedGroupId(groupId, options = {}) {
+            if (isGroupUpdating) return;
 
-                if (
-                    !document
-                        .getElementById(
-                            'add-to-group-modal'
-                        )
-                        ?.classList.contains('hidden')
-                ) {
-                    showGroupEditMessage(
-                        message,
-                        'error'
-                    );
-                }
-
+            const selectedPhones = [...new Set(getSelectedPhoneNumbers()
+                .map(phone => String(phone ?? '').trim()).filter(Boolean))];
+            if (!selectedPhones.length) {
+                showGlobalStatus('Select at least one line first.', 'error');
                 return;
             }
 
             isGroupUpdating = true;
             updateSelectedCount();
-
-            const saveButton =
-                document.getElementById(
-                    'save-selected-group-button'
-                );
-
-            const oldSaveButtonHtml =
-                saveButton?.innerHTML || '';
-
+            const saveButton = document.getElementById('save-selected-group-button');
+            const oldSaveButtonHtml = saveButton?.innerHTML || '';
             if (saveButton) {
                 saveButton.disabled = true;
-                saveButton.innerHTML = `
-                    <i class="fa-solid fa-spinner fa-spin"></i>
-                    Saving...
-                `;
+                saveButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
             }
 
-            const progressMessage =
-                `Updating ${selectedPhones.length} selected line(s). Each line is sent in its own request...`;
-
-            showGlobalStatus(
-                progressMessage,
-                'info'
-            );
-
-            if (
-                !document
-                    .getElementById(
-                        'add-to-group-modal'
-                    )
-                    ?.classList.contains('hidden')
-            ) {
-                showGroupEditMessage(
-                    progressMessage,
-                    'info'
-                );
-            }
+            const summary = { requested: selectedPhones.length, updated: 0, unchanged: 0, failures: [] };
+            const processed = new Set();
+            const changes = new Map();
+            const finishedPhones = new Set();
 
             try {
-                const results = await Promise.all(
-                    selectedPhones.map(async (numberphone) => {
-                        const result =
-                            await sendEditGroupRequest(
-                                [numberphone],
-                                groupId
-                            );
+                const batchSize = 50;
+                for (let start = 0; start < selectedPhones.length; start += batchSize) {
+                    const batch = selectedPhones.slice(start, start + batchSize);
+                    const progress = `Updating groups: ${start}/${selectedPhones.length} completed...`;
+                    showGlobalStatus(progress, 'info');
+                    if (options.closeModalAfterSuccess) showGroupEditMessage(progress, 'info');
 
-                        try {
-                            /*
-                             * Do not use update API data in the table.
-                             * Reload this exact line from the database.
-                             */
-                            await refreshOneLineFromDatabase(
-                                numberphone
-                            );
-                        } catch (refreshError) {
-                            result.success = false;
-                            result.message =
-                                result.message ||
-                                refreshError.message;
+                    const result = await sendEditGroupRequest(batch, groupId);
+                    for (const item of classifyGroupResponse(batch, result)) {
+                        processed.add(item.phone);
+                        if (item.state === 'updated') {
+                            changes.set(normalizeRefreshPhone(item.phone), item.groupId);
+                            finishedPhones.add(normalizeRefreshPhone(item.phone));
+                            summary.updated++;
+                        } else if (item.state === 'unchanged') {
+                            finishedPhones.add(normalizeRefreshPhone(item.phone));
+                            summary.unchanged++;
+                        } else {
+                            summary.failures.push({
+                                phone: item.phone,
+                                unconfirmed: item.state === 'unconfirmed'
+                            });
                         }
-
-                        deselectOneNumberphone(numberphone);
-
-                        return {
-                            numberphone,
-                            result
-                        };
-                    })
-                );
-
-                const actionText =
-                    String(groupId) === '0'
-                        ? 'removed from the group'
-                        : `added to group ${groupId}`;
-
-                const successfulItems = results.filter(
-                    (item) => item.result.success === true
-                );
-
-                const failedItems = results.filter(
-                    (item) => item.result.success !== true
-                );
-
-                const updatedCount = successfulItems.length;
-
-                const failedText = failedItems.length
-                    ? ` Failed: ${failedItems.map((item) => item.numberphone).join(', ')}.`
-                    : '';
-
-                const finalMessage =
-                    `${updatedCount} line(s) ${actionText}.${failedText}`;
-
-                showGlobalStatus(
-                    finalMessage,
-                    failedItems.length === 0
-                        ? 'success'
-                        : 'error'
-                );
-
-                if (
-                    options.closeModalAfterSuccess &&
-                    failedItems.length === 0
-                ) {
-                    closeAddToGroupModal();
-                } else if (
-                    !document
-                        .getElementById(
-                            'add-to-group-modal'
-                        )
-                        ?.classList.contains('hidden')
-                ) {
-                    showGroupEditMessage(
-                        finalMessage,
-                        failedItems.length === 0
-                            ? 'success'
-                            : 'error'
-                    );
+                    }
                 }
             } catch (error) {
-                const message =
-                    error.message ||
-                    'Failed to update the selected lines.';
-
-                showGlobalStatus(
-                    message,
-                    'error'
-                );
-
-                if (
-                    !document
-                        .getElementById(
-                            'add-to-group-modal'
-                        )
-                        ?.classList.contains('hidden')
-                ) {
-                    showGroupEditMessage(
-                        message,
-                        'error'
-                    );
+                console.error('Group update error:', error);
+                for (const phone of selectedPhones) {
+                    if (!processed.has(phone)) summary.failures.push({ phone, unconfirmed: true });
                 }
             } finally {
-                isGroupUpdating = false;
-
-                if (saveButton) {
-                    saveButton.disabled = false;
-                    saveButton.innerHTML =
-                        oldSaveButtonHtml;
+                try {
+                    // The update response returns the saved group_id. Apply just
+                    // that field locally, preserving all other account information.
+                    const selection = getSelectedPhoneSet();
+                    finishedPhones.forEach(phone => selection.delete(phone));
+                    linesData = linesData.map(line => {
+                        const key = normalizeRefreshPhone(line.numberphone);
+                        return changes.has(key) ? { ...line, group_id: changes.get(key) } : line;
+                    });
+                    applyCurrentSort();
+                    renderTable(linesData);
+                    restoreSelectedPhoneSet(selection);
+                } catch (error) {
+                    console.error('Group table refresh error:', error);
                 }
 
+                isGroupUpdating = false;
+                if (saveButton) {
+                    saveButton.disabled = false;
+                    saveButton.innerHTML = oldSaveButtonHtml;
+                }
                 updateSelectedCount();
+
+                if (options.closeModalAfterSuccess) closeAddToGroupModal();
+                showGlobalStatus(
+                    `Updated: ${summary.updated}. Not updated: ${summary.failures.length}. Unchanged: ${summary.unchanged}.`,
+                    summary.failures.length ? 'error' : 'success'
+                );
+                showGroupResults(summary);
             }
         }
 
