@@ -212,6 +212,14 @@
         const REFRESH_ALFA_API =
             `${API_BASE_URL}/api/ushare/check-number`;
 
+        const GET_GROUP_NUMBERS_API =
+            `${API_BASE_URL}/api/ushare/getAllgroupsNumbers`;
+
+        const EDIT_GROUP_API =
+            `${API_BASE_URL}/api/ushare/editGroup`;
+
+        const deletingYearGroups = new Set();
+
         const STATUS_OPTIONS = [
             'PENDING',
             'CREATED',
@@ -438,6 +446,19 @@
                                 >
                                     <i class="fa-solid fa-rotate"></i>
                                     Check Year
+                                </button>
+
+                                <button
+                                    type="button"
+                                    data-delete-year-group
+                                    onclick="deleteYearGroup(this.dataset.yearId, this)"
+                                    data-year-id="${escapeHtml(yearId)}"
+                                    ${canDeleteYearGroup(year) ? '' : 'disabled'}
+                                    title="${canDeleteYearGroup(year) ? 'Remove all current numbers from this group; keep the year record' : 'Cannot edit group until the year is complete'}"
+                                    class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <i class="fa-solid fa-trash"></i>
+                                    Delete Group
                                 </button>
                             </div>
                         </div>
@@ -817,6 +838,141 @@
                     buttonElement.disabled = false;
                     buttonElement.innerHTML = originalHtml;
                 }
+            }
+        }
+
+        function getYearSourceGroup(year) {
+            const groupId = String(year?.source_group_id ?? year?.group_id ?? '').trim();
+            return isValidYearNumber(groupId) ? groupId : '';
+        }
+
+        function canDeleteYearGroup(year) {
+            const groupId = getYearSourceGroup(year);
+            return Boolean(
+                getYearId(year) && groupId &&
+                String(year?.status ?? '').trim().toUpperCase() === 'COMPLETE' &&
+                !deletingYearGroups.has(groupId)
+            );
+        }
+
+        async function requestYearGroupJson(url, options = {}) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 30000);
+            try {
+                const response = await fetch(url, {
+                    ...options,
+                    headers: getJsonHeaders(),
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                const result = await readJsonResponse(response);
+                if (!response.ok || result.success !== true) {
+                    throw new Error(result.message || `Server returned ${response.status}`);
+                }
+                return result;
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+
+        async function deleteYearGroup(yearId, buttonElement) {
+            const year = findYearById(yearId);
+            if (!year || !canDeleteYearGroup(year)) {
+                showStatus('Cannot edit group.', 'error');
+                return;
+            }
+
+            const groupId = getYearSourceGroup(year);
+            deletingYearGroups.add(groupId);
+            const originalHtml = buttonElement?.innerHTML;
+            if (buttonElement) {
+                buttonElement.disabled = true;
+                buttonElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
+            }
+
+            try {
+                // Use the current group membership, not number1..number4 stored
+                // historically on the year record. Never remove lines from another group.
+                const groupResult = await requestYearGroupJson(GET_GROUP_NUMBERS_API);
+                if (!Array.isArray(groupResult.data)) {
+                    throw new Error('The server did not return a valid group list.');
+                }
+                const phones = [...new Set(groupResult.data
+                    .filter(line => String(line?.group_id ?? '').trim() === groupId)
+                    .map(line => String(line?.numberphone ?? '').trim())
+                    .filter(phone => isValidYearNumber(phone)))];
+
+                if (!phones.length) {
+                    showStatus(`Group ${groupId} has no numbers to remove.`, 'info');
+                    return;
+                }
+
+                if (!confirm(
+                    `Delete group "${groupId}" and remove ${phones.length} number(s) from it? The year record and phone numbers will NOT be deleted.`
+                )) return;
+
+                const updated = [];
+                const unchanged = [];
+                const blocked = [];
+                const unconfirmed = [];
+
+                // The editGroup endpoint accepts at most 50 numbers per request.
+                // Wait for each response before sending the next batch.
+                for (let i = 0; i < phones.length; i += 50) {
+                    const batch = phones.slice(i, i + 50);
+                    showStatus(`Removing numbers from group ${groupId}: ${i}/${phones.length} processed...`, 'info');
+                    if (buttonElement?.isConnected) {
+                        buttonElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+                    }
+
+                    let result;
+                    try {
+                        result = await requestYearGroupJson(EDIT_GROUP_API, {
+                            method: 'PUT',
+                            body: JSON.stringify({ numberphones: batch, group_id: '0' })
+                        });
+                    } catch (error) {
+                        // The server may have applied a request before a connection
+                        // failure. Do not claim success or retry automatically.
+                        unconfirmed.push(...batch);
+                        continue;
+                    }
+                    const toSet = items => new Set((Array.isArray(items) ? items : [])
+                        .map(item => String(typeof item === 'object' && item !== null
+                            ? item.numberphone : item).trim()));
+                    const changedSet = toSet((Array.isArray(result.data) ? result.data : [])
+                        .filter(row => String(row?.group_id ?? '').trim() === '0'));
+                    const unchangedSet = toSet(result.unchanged_numbers);
+                    const blockedSet = toSet(result.blocked_numbers);
+                    const missingSet = toSet(result.not_found_numbers);
+                    for (const phone of batch) {
+                        if (blockedSet.has(phone) || missingSet.has(phone)) blocked.push(phone);
+                        else if (changedSet.has(phone)) updated.push(phone);
+                        else if (unchangedSet.has(phone)) unchanged.push(phone);
+                        else unconfirmed.push(phone);
+                    }
+                }
+
+                const counts = `Removed: ${updated.length}/${phones.length}. Already removed: ${unchanged.length}.`;
+                const details = [
+                    blocked.length ? `Cannot edit group: ${blocked.join(', ')}.` : '',
+                    unconfirmed.length ? `Update not confirmed: ${unconfirmed.join(', ')}. Refresh before retrying.` : ''
+                ].filter(Boolean).join(' ');
+                showStatus(
+                    `Group ${groupId}. ${counts} ${details}`.trim(),
+                    blocked.length || unconfirmed.length ? 'error' : 'success'
+                );
+            } catch (error) {
+                showStatus(`Unable to delete group ${groupId}: ${error.message}`, 'error');
+            } finally {
+                deletingYearGroups.delete(groupId);
+                if (buttonElement?.isConnected) {
+                    buttonElement.innerHTML = originalHtml;
+                }
+                document.querySelectorAll('[data-delete-year-group]').forEach(button => {
+                    const currentYear = findYearById(button.dataset.yearId);
+                    button.disabled = !currentYear || !canDeleteYearGroup(currentYear);
+                });
             }
         }
 
