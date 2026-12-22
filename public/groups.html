@@ -343,6 +343,7 @@
               </nav>
               <div class="site-navigation-actions">
                 <button data-theme-toggle type="button" onclick="toggleTheme()" class="theme-toggle-button flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-600 bg-gray-700 px-3 py-2 text-sm font-medium text-gray-200 shadow transition hover:bg-gray-600"><i data-theme-icon class="fa-solid fa-sun"></i><span data-theme-label>Light Mode</span></button>
+                <button type="button" data-refresh-group-data onclick="refreshGroupsData()" class="flex cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50" title="Refresh database information only"><i class="fa-solid fa-rotate"></i>Refresh</button>
                 <button type="button" onclick="logout()" class="flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-3 py-2 text-sm font-medium text-white shadow transition hover:bg-red-700"><i class="fa-solid fa-right-from-bracket"></i>Logout</button>
               </div>
             </div>
@@ -422,7 +423,7 @@
         <section class="mb-4 rounded-2xl border border-indigo-800 bg-indigo-900/10 p-3 shadow-xl">
             <div class="mb-2 text-xs font-bold uppercase text-indigo-400">Group Management Actions</div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="loadGroupsData()" class="rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white"><i class="fa-solid fa-rotate mr-1"></i>Refresh Groups</button>
+                <button type="button" data-refresh-group-data onclick="refreshGroupsData()" class="rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50" title="Reload database data without clearing filters"><i class="fa-solid fa-rotate mr-1"></i>Refresh Groups</button>
                 <button id="copy-all-groups-button" type="button" onclick="copyAllGroups()" disabled class="rounded-xl bg-purple-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"><i class="fa-solid fa-copy mr-1"></i>Copy All</button>
                 <button id="move-selected-lines-button" type="button" onclick="moveSelectedGroupLines()" disabled class="rounded-xl bg-amber-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"><i class="fa-solid fa-right-left mr-1"></i>Move Selected (<span id="selected-group-lines-count">0</span>)</button>
                 <button id="add-selected-services-button" type="button" onclick="openServicePreview()" disabled class="rounded-xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"><i class="fa-solid fa-circle-plus mr-1"></i>Add Selected to UShare</button>
@@ -516,12 +517,38 @@
         const GROUP_REFRESH_CONCURRENCY = 4;
         const GROUP_REFRESH_TIMEOUT_MS = 300000;
 
-        async function loadGroupsData() {
-            showStatus('Loading groups from the server...', 'info');
+        let groupDataRefreshBusy = false;
+        let keepMissingGroupSelected = false;
+        let groupsLoadSequence = 0;
+
+        async function refreshGroupsData() {
+            if (groupDataRefreshBusy) return;
+            groupDataRefreshBusy = true;
+            const buttons = [...document.querySelectorAll('[data-refresh-group-data]')];
+            const original = buttons.map(button => button.innerHTML);
+            buttons.forEach(button => {
+                button.disabled = true;
+                button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Refreshing...';
+            });
+            try {
+                await loadGroupsData({ preserveView: true });
+            } finally {
+                groupDataRefreshBusy = false;
+                buttons.forEach((button, index) => {
+                    button.disabled = false;
+                    button.innerHTML = original[index];
+                });
+            }
+        }
+
+        async function loadGroupsData(options = {}) {
+            const preserveView = options?.preserveView === true;
+            const loadId = ++groupsLoadSequence;
+            showStatus(preserveView ? 'Refreshing groups from the database...' : 'Loading groups from the server...', 'info');
 
             const grid = document.getElementById('groups-grid');
 
-            grid.innerHTML = `
+            if (!preserveView) grid.innerHTML = `
                 <div class="col-span-full rounded-2xl border border-gray-700 bg-gray-800 p-10 text-center text-gray-500">
                     <i class="fa-solid fa-spinner fa-spin mb-3 text-3xl text-indigo-400"></i>
                     <p>Loading groups...</p>
@@ -531,9 +558,13 @@
             try {
                 const response = await fetch(
                     FETCH_DATA_API,
-                    { headers: getJsonHeaders() }
+                    {
+                        headers: getJsonHeaders(),
+                        ...(preserveView ? { cache: 'no-store' } : {})
+                    }
                 );
                 const result = await readJsonResponse(response);
+                if (loadId !== groupsLoadSequence) return;
 
                 if (!response.ok) {
                     throw new Error(
@@ -549,17 +580,41 @@
                     );
                 }
 
+                // Keep the current filter values and sort state, including changes
+                // the user made while the request was in progress.
+                const scrollX = window.scrollX;
+                const scrollY = window.scrollY;
+                keepMissingGroupSelected = preserveView;
                 linesData = result.data;
                 buildGroups(linesData);
+                if (preserveView) {
+                    const existingPhones = new Set(linesData.map(line =>
+                        String(line.numberphone ?? '').trim()
+                    ));
+                    for (const phone of selectedGroupLinePhones) {
+                        if (!existingPhones.has(phone)) selectedGroupLinePhones.delete(phone);
+                    }
+                }
                 renderGroups();
+                if (preserveView) {
+                    updateSelectedGroupLinesUi();
+                    window.scrollTo(scrollX, scrollY);
+                }
 
                 showStatus(
-                    `${groupedLines.length} group(s) loaded successfully.`,
+                    `${groupedLines.length} group(s) ${preserveView ? 'refreshed' : 'loaded'} successfully.`,
                     'success'
                 );
             } catch (error) {
+                if (loadId !== groupsLoadSequence) return;
                 console.error('Groups loading error:', error);
+                if (preserveView) {
+                    // Retain the old data, selection, search and filters on failure.
+                    showStatus(`Unable to refresh groups: ${error.message}`, 'error');
+                    return;
+                }
 
+                keepMissingGroupSelected = false;
                 groupedLines = [];
                 selectedGroupName = '';
                 updateGroupNameFilterOptions();
@@ -644,7 +699,7 @@
                 ([groupId]) => String(groupId) === selectedGroupName
             );
 
-            if (selectedGroupName && !selectedStillExists) {
+            if (selectedGroupName && !selectedStillExists && !keepMissingGroupSelected) {
                 selectedGroupName = '';
             }
 
@@ -679,6 +734,11 @@
                     const selectedOption = document.createElement('option');
                     selectedOption.value = String(selectedGroup[0]);
                     selectedOption.textContent = `${selectedGroup[0]} (${selectedGroup[1].length}) — Selected`;
+                    select.appendChild(selectedOption);
+                } else if (keepMissingGroupSelected) {
+                    const selectedOption = document.createElement('option');
+                    selectedOption.value = selectedGroupName;
+                    selectedOption.textContent = `${selectedGroupName} (0) — Selected`;
                     select.appendChild(selectedOption);
                 }
             }
@@ -771,6 +831,7 @@
             }
 
             selectedGroupName = selectedValue;
+            keepMissingGroupSelected = false;
             renderGroups();
         }
 
@@ -983,6 +1044,19 @@
             if (allCount) {
                 allCount.textContent =
                     String(groupedLines.length);
+            }
+
+            if (keepMissingGroupSelected && selectedGroupName &&
+                !groupedLines.some(([id]) => String(id) === selectedGroupName)) {
+                grid.innerHTML = `
+                    <div class="col-span-full rounded-xl border border-gray-700 bg-gray-800 p-8 text-center text-gray-400">
+                        <i class="fa-solid fa-object-group mb-3 text-3xl text-indigo-400"></i>
+                        <p class="font-semibold">Group ${escapeHtml(selectedGroupName)} has no remaining lines.</p>
+                    </div>
+                `;
+                document.getElementById('copy-all-groups-button').disabled = true;
+                updateSelectedGroupLinesUi();
+                return;
             }
 
             if (groupedLines.length === 0) {
