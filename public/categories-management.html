@@ -125,6 +125,19 @@
     }
 
     .number-cell { font-variant-numeric: tabular-nums; }
+    .catalog-cell-input {
+      display: block; width: 100%; min-width: 82px; border: 1px solid #cbd5e1;
+      border-radius: 6px; background: #fff; padding: 7px 6px; font: inherit;
+      color: #263244; outline: none;
+    }
+    .catalog-cell-input:focus { border-color: #059669; box-shadow: 0 0 0 2px #d1fae5; }
+    .catalog-number { text-align: right; font-variant-numeric: tabular-nums; }
+    .catalog-detail-field { display: grid; gap: 3px; font-size: 10px; }
+    .catalog-detail-field input { font-size: 12px; }
+    #catalog-table-scroll table { min-width: 1230px; }
+    #catalog-table-scroll th:last-child, #catalog-table-scroll td:last-child {
+      position: sticky; right: 0; background: #f1f3f6; box-shadow: -2px 0 5px #0001;
+    }
   </style>
     <link rel="stylesheet" href="./site-navigation.css">
     <script src="./site-navigation.js" defer></script>
@@ -215,22 +228,14 @@
     <section id="tab-categories">
       <div class="mb-4 rounded-2xl border border-gray-700 bg-gray-800 p-4 shadow-xl">
         <div class="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-          <div class="grid flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <div class="grid flex-1 grid-cols-1 gap-3 md:grid-cols-1">
             <label class="block">
-              <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-gray-400">Search Tree</span>
+              <span class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-gray-400">Search Catalog</span>
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
                 <input id="tree-search" type="search" oninput="renderCategoriesTree()" placeholder="Search category, child or item..." class="w-full rounded-xl border border-gray-600 bg-gray-900 py-3 pl-10 pr-4 text-white outline-none transition focus:border-emerald-500">
               </div>
             </label>
-
-            <button type="button" onclick="setAllTreeExpanded(true)" class="rounded-xl border border-gray-600 bg-gray-700 px-4 py-3 font-bold text-white transition hover:bg-gray-600">
-              <i class="fa-solid fa-angles-down mr-2"></i>Expand All
-            </button>
-
-            <button type="button" onclick="setAllTreeExpanded(false)" class="rounded-xl border border-gray-600 bg-gray-700 px-4 py-3 font-bold text-white transition hover:bg-gray-600">
-              <i class="fa-solid fa-angles-up mr-2"></i>Collapse All
-            </button>
           </div>
 
           <div class="flex gap-2">
@@ -372,32 +377,32 @@
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Cost LBP</span>
-            <input id="item-cost-lbp" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
+            <input id="item-cost-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Price LBP</span>
-            <input id="item-price-lbp" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
+            <input id="item-price-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Retail Price LBP</span>
-            <input id="item-retail-price-lbp" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
+            <input id="item-retail-price-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Cost USD</span>
-            <input id="item-cost-usd" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
+            <input id="item-cost-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Price USD</span>
-            <input id="item-price-usd" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
+            <input id="item-price-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Retail Price USD</span>
-            <input id="item-retail-price-usd" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
+            <input id="item-retail-price-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white outline-none focus:border-cyan-500">
           </label>
 
           <label class="block">
@@ -439,7 +444,7 @@
 <label class="block"><span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Minimum Amount</span><input id="item-minimum-amount" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white"></label>
 <label class="block"><span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Maximum Amount</span><input id="item-maximum-amount" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white"></label>
 <label class="block"><span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Step Amount</span><input id="item-step-amount" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white"></label>
-<label class="block"><span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Message Cost</span><input id="item-message-cost" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white"></label>
+<label class="block"><span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Message Cost</span><input id="item-message-cost" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white"></label>
 <label class="block"><span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">Maximum Per Message</span><input id="item-maximum-per-message" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono text-white"></label>
           <label id="item-api-function-wrapper" class="hidden md:col-span-2">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-400">API Function Name</span>
@@ -500,32 +505,32 @@
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Cost per Unit LBP</span>
-            <input id="counter-cost-per-unit-lbp" type="number" step="any" min="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
+            <input id="counter-cost-per-unit-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Price per Unit LBP</span>
-            <input id="counter-price-per-unit-lbp" type="number" step="any" min="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
+            <input id="counter-price-per-unit-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Retail Price per Unit LBP</span>
-            <input id="counter-retail-price-per-unit-lbp" type="number" step="any" min="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
+            <input id="counter-retail-price-per-unit-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Cost per Unit USD</span>
-            <input id="counter-cost-per-unit-usd" type="number" step="any" min="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
+            <input id="counter-cost-per-unit-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Price per Unit USD</span>
-            <input id="counter-price-per-unit-usd" type="number" step="any" min="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
+            <input id="counter-price-per-unit-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Retail Price per Unit USD</span>
-            <input id="counter-retail-price-per-unit-usd" type="number" step="any" min="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
+            <input id="counter-retail-price-per-unit-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-emerald-500">
           </label>
 
           <label class="block">
@@ -613,37 +618,37 @@
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Cost per Dollar LBP</span>
-            <input id="balance-cost-per-dollar-lbp" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-cost-per-dollar-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Price per Dollar LBP</span>
-            <input id="balance-price-per-dollar-lbp" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-price-per-dollar-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Retail Price per Dollar LBP</span>
-            <input id="balance-retail-price-per-dollar-lbp" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-retail-price-per-dollar-lbp" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Cost per Dollar USD</span>
-            <input id="balance-cost-per-dollar-usd" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-cost-per-dollar-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Price per Dollar USD</span>
-            <input id="balance-price-per-dollar-usd" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-price-per-dollar-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Retail Price per Dollar USD</span>
-            <input id="balance-retail-price-per-dollar-usd" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-retail-price-per-dollar-usd" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Message Cost</span>
-            <input id="balance-message-cost" type="number" step="any" min="0" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
+            <input id="balance-message-cost" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-purple-500">
           </label>
 
           <label class="block">
@@ -727,32 +732,32 @@
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Full Card Price</span>
-            <input id="days-full-card-price" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
+            <input id="days-full-card-price" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Base Dollar Amount</span>
-            <input id="days-base-dollar-amount" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
+            <input id="days-base-dollar-amount" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Base Sene</span>
-            <input id="days-base-sene" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
+            <input id="days-base-sene" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Retail Base Sene</span>
-            <input id="days-retail-base-sene" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
+            <input id="days-retail-base-sene" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Balance Plus Price / Dollar</span>
-            <input id="days-balance-plus-price-per-dollar" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
+            <input id="days-balance-plus-price-per-dollar" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
           </label>
 
           <label class="block">
             <span class="mb-2 block text-xs font-bold uppercase tracking-wide text-gray-500">Balance Minus Price / Dollar</span>
-            <input id="days-balance-minus-price-per-dollar" type="number" step="any" min="0" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
+            <input id="days-balance-minus-price-per-dollar" type="text" inputmode="decimal" data-money="true" pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+" title="Enter a non-negative amount, e.g. 450,000.50" value="0" required class="w-full rounded-xl border border-gray-600 bg-gray-900 px-4 py-3 font-mono outline-none focus:border-amber-500">
           </label>
 
           <label class="block">
@@ -832,8 +837,10 @@
     let counterItems = [];
     let balanceItems = [];
     let daysItems = [];
-    const expandedCategories = new Set();
-    const expandedSubcategories = new Set();
+    const catalogPath = [];
+    const catalogDrafts = new Map();
+    let catalogInlineSaving = false;
+    let catalogLoaded = false;
 
     const currentUser = getUser() || parseJwtPayload(getToken()) || {};
     const currentRole = normalizeRole(currentUser.role);
@@ -1190,7 +1197,7 @@
 
     async function loadCategoriesTree() {
       setButtonLoading("reload-tree-button", true);
-      document.getElementById("categories-tree").innerHTML = `
+      if (!catalogLoaded) document.getElementById("categories-tree").innerHTML = `
         <div class="py-16 text-center text-gray-400">
           <i class="fa-solid fa-spinner loading-spin mb-3 block text-4xl text-emerald-400"></i>
           Loading categories...
@@ -1207,12 +1214,11 @@
         packageItems = normalizePackageItemsResponse(itemsResponse);
         attachPackageItemsToTree();
 
-        categoriesTree.forEach((category) => expandedCategories.add(String(category.id)));
+        catalogLoaded = true;
         updateTreeStatistics();
         renderCategoriesTree();
       } catch (error) {
-        categoriesTree = [];
-        packageItems = [];
+        if (!catalogLoaded) { categoriesTree = []; packageItems = []; }
         updateTreeStatistics();
         renderCategoriesTree();
         showStatus(error.message, "error");
@@ -1258,7 +1264,6 @@
         updateTreeStatistics();
         renderCategoriesTree();
       } catch (error) {
-        daysItems = [];
         attachPackageItemsToTree();
         updateTreeStatistics();
         renderCategoriesTree();
@@ -1278,56 +1283,90 @@
       document.getElementById("stat-days-items").textContent = daysItems.length;
     }
 
-    function setAllTreeExpanded(expanded) {
-      expandedCategories.clear();
-      expandedSubcategories.clear();
-
-      if (expanded) {
-        categoriesTree.forEach((category) => {
-          expandedCategories.add(String(category.id));
-          category.subcategories.forEach((subcategory) => {
-            expandedSubcategories.add(String(subcategory.id));
-          });
-        });
+    function getCatalogBranch(tree) {
+      let list = tree;
+      const branch = [];
+      const keys = ["subcategories", "childcategories"];
+      for (let i = 0; i < catalogPath.length; i++) {
+        const entity = list.find(entry => String(entry.id) === catalogPath[i].id);
+        branch.push(entity || null);
+        list = entity ? (entity[keys[i]] || []) : [];
       }
+      return { branch, list };
+    }
 
+    function enterCatalog(id) {
+      if (catalogPath.length >= 3) return;
+      const entity = getCatalogBranch(categoriesTree).list.find(entry => String(entry.id) === String(id));
+      if (!entity) return;
+      catalogPath.push({ id: String(entity.id), name: entity.name });
+      document.getElementById("tree-search").value = "";
       renderCategoriesTree();
     }
 
-    function toggleCategory(id) {
-      toggleSetValue(expandedCategories, id);
+    function catalogBack() {
+      if (!catalogPath.length) return;
+      catalogPath.pop();
+      document.getElementById("tree-search").value = "";
       renderCategoriesTree();
     }
 
-    function toggleSubcategory(id) {
-      toggleSetValue(expandedSubcategories, id);
-      renderCategoriesTree();
+    function catalogItemCount(child) {
+      return ["items", "counter_items", "balance_items", "days_items"]
+        .reduce((count, key) => count + (child[key] || []).length, 0);
     }
 
-    function toggleSetValue(set, id) {
-      const value = String(id);
-      set.has(value) ? set.delete(value) : set.add(value);
+    function renderCatalogCard(entity, depth, parent) {
+      const count = depth === 0 ? entity.subcategories.length : depth === 1
+        ? entity.childcategories.length : catalogItemCount(entity);
+      const label = ["Subcategories", "Child categories", "Items"][depth];
+      const actions = depth === 0 ? renderCategoryActions(entity)
+        : depth === 1 ? renderSubcategoryActions(entity, parent)
+        : renderChildcategoryActions(entity, parent);
+      return `
+        <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-700 bg-gray-900/70 transition hover:border-emerald-600">
+          <button type="button" data-catalog-id="${escapeHtml(entity.id)}" onclick="enterCatalog(this.dataset.catalogId)"
+            class="flex w-full flex-1 flex-col items-center gap-3 p-5 text-center hover:bg-gray-800/70 focus-visible:outline focus-visible:outline-emerald-400">
+            ${renderEntityImage(entity, "h-20 w-20")}
+            <div class="w-full break-words text-base font-black text-white">${escapeHtml(entity.name)}</div>
+            <div class="flex flex-wrap items-center justify-center gap-2">${renderActiveBadge(entity.is_active)}<span class="text-xs text-gray-400">${count} ${label}</span></div>
+            <span class="text-xs font-bold text-emerald-400">Open <i class="fa-solid fa-chevron-right ml-1"></i></span>
+          </button>
+          ${actions ? `<div class="border-t border-gray-700 p-3">${actions}</div>` : ""}
+        </article>`;
     }
 
     function renderCategoriesTree() {
       const container = document.getElementById("categories-tree");
       const query = String(document.getElementById("tree-search")?.value ?? "").trim().toLowerCase();
-      const filtered = filterTree(categoriesTree, query);
-
-      document.getElementById("tree-summary").textContent =
-        `${filtered.length} of ${categoriesTree.length} category group(s) shown.`;
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="py-16 text-center text-gray-500">
-            <i class="fa-solid fa-folder-open mb-3 block text-4xl text-gray-600"></i>
-            ${categoriesTree.length === 0 ? "No categories available." : "No categories match your search."}
-          </div>
-        `;
+      const depth = catalogPath.length;
+      const { branch, list } = getCatalogBranch(categoriesTree);
+      const filtered = getCatalogBranch(filterTree(categoriesTree, query));
+      const current = branch[depth - 1];
+      const parent = branch[depth - 2];
+      const names = catalogPath.map((entry, index) => escapeHtml(branch[index]?.name || entry.name));
+      const header = `
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+          ${depth ? '<button type="button" onclick="catalogBack()" class="rounded-xl border border-gray-600 bg-gray-700 px-4 py-2 font-bold text-white hover:bg-gray-600"><i class="fa-solid fa-arrow-left mr-2"></i>Back</button>' : ""}
+          <div class="min-w-0 break-words text-sm font-bold text-gray-300">Categories${names.length ? " / " + names.join(" / ") : ""}</div>
+        </div>`;
+      const actions = !current ? "" : depth === 1 ? renderCategoryActions(current)
+        : depth === 2 ? renderSubcategoryActions(current, parent) : renderChildcategoryActions(current, parent);
+      const toolbar = actions ? `<div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gray-700 bg-gray-900/50 p-3">${actions}</div>` : "";
+      if (depth === 3) {
+        const selected = filtered.branch[2];
+        const shown = selected ? catalogItemCount(selected) : 0;
+        const total = current ? catalogItemCount(current) : 0;
+        document.getElementById("tree-summary").textContent = `${shown} of ${total} item(s) shown.`;
+        const tableScroll = document.getElementById("catalog-table-scroll")?.scrollLeft || 0;
+        container.innerHTML = header + toolbar + renderCatalogItemsTable(selected, query ? "No items match your search." : current ? "No items inside this child category." : "This child category is no longer available.");
+        document.getElementById("catalog-table-scroll").scrollLeft = tableScroll;
         return;
       }
-
-      container.innerHTML = filtered.map(renderCategoryNode).join("");
+      document.getElementById("tree-summary").textContent = `${filtered.list.length} of ${list.length} ${["categories", "subcategories", "child categories"][depth]} shown.`;
+      container.innerHTML = header + toolbar + (filtered.list.length
+        ? `<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">${filtered.list.map(entity => renderCatalogCard(entity, depth, current)).join("")}</div>`
+        : `<div class="py-16 text-center text-gray-400">${query ? "No results match your search." : "No categories available at this level."}</div>`);
     }
 
     function filterTree(tree, query) {
@@ -1412,259 +1451,201 @@
       }, []);
     }
 
-    function renderCategoryNode(category) {
-      const isExpanded = expandedCategories.has(String(category.id));
-      const safeId = escapeJsString(category.id);
-
-      return `
-        <article class="mb-4 overflow-hidden rounded-2xl border border-gray-700 bg-gray-900/55 shadow-lg">
-          <div class="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div class="flex min-w-0 items-center gap-3">
-              <button type="button" onclick="toggleCategory('${safeId}')" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-600 bg-gray-800 text-gray-300 transition hover:bg-gray-700">
-                <i class="fa-solid ${isExpanded ? "fa-chevron-down" : "fa-chevron-right"}"></i>
-              </button>
-              ${renderEntityImage(category, "h-12 w-12")}
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h4 class="truncate text-lg font-black text-white">${escapeHtml(category.name)}</h4>
-                  ${renderActiveBadge(category.is_active)}
-                  <span class="rounded-lg border border-emerald-800 bg-emerald-950/40 px-2 py-1 text-[10px] font-black uppercase text-emerald-300">Category</span>
-                </div>
-                <p class="mt-1 text-xs text-gray-500">${category.subcategories.length} subcategory item(s) · ID ${escapeHtml(category.id)}</p>
-              </div>
-            </div>
-
-            ${renderCategoryActions(category)}
-          </div>
-
-          ${isExpanded ? `
-            <div class="border-t border-gray-700 bg-gray-950/30 px-3 py-4 sm:px-5">
-              ${category.subcategories.length
-                ? category.subcategories.map((subcategory) => renderSubcategoryNode(subcategory, category)).join("")
-                : `<div class="rounded-xl border border-dashed border-gray-700 px-4 py-8 text-center text-sm text-gray-500">No subcategories inside this category.</div>`}
-            </div>
-          ` : ""}
-        </article>
-      `;
+    function renderCatalogItemsTable(child, emptyMessage) {
+      const groups = [
+        ["Package", child?.items || []],
+        ["Counter", child?.counter_items || []],
+        ["Balance", child?.balance_items || []],
+        ["Days", child?.days_items || []]
+      ];
+      const rows = groups.flatMap(([type, items]) => items.map(item => renderCatalogItemRow(item, type)));
+      const onlyDays = (child?.days_items?.length || 0) > 0 && !groups.slice(0,3).some(([,items]) => items.length);
+      const headers = onlyDays ? ["Card price","Base Sene","Retail Sene","Base dollar","Plus / dollar","Minus / dollar"]
+        : ["Cost LBP","Price LBP","Retail LBP","Cost USD","Price USD","Retail USD"];
+      const headings = ["Item", "Type", "Value / Unit", ...headers, "Details", "Status", ...(isSuperAdmin ? ["Save"] : [])];
+      return `${isSuperAdmin ? '<p class="mb-3 text-xs text-gray-500">Edit directly in the cells, then press Save on that row.</p>' : ""}<div id="catalog-table-scroll" class="overflow-x-auto rounded-xl border border-gray-700">
+        <table class="w-full min-w-[1150px] text-left text-xs">
+          <thead class="bg-gray-900 text-gray-300"><tr>${headings.map(heading => `<th scope="col" class="whitespace-nowrap px-3 py-3 font-bold">${heading}</th>`).join("")}</tr></thead>
+          <tbody class="divide-y divide-gray-700">${rows.length ? rows.join("") : `<tr><td colspan="${headings.length}" class="p-8 text-center text-gray-400">${escapeHtml(emptyMessage)}</td></tr>`}</tbody>
+        </table>
+      </div>`;
     }
 
-    function renderSubcategoryNode(subcategory, category) {
-      const isExpanded = expandedSubcategories.has(String(subcategory.id));
-      const safeId = escapeJsString(subcategory.id);
-
-      return `
-        <div class="relative mb-3 pl-6 tree-line last:mb-0">
-          <div class="relative z-[1] rounded-2xl border border-blue-900/70 bg-blue-950/15 p-3">
-            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div class="flex min-w-0 items-center gap-3">
-                <button type="button" onclick="toggleSubcategory('${safeId}')" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-600 bg-gray-800 text-gray-300 transition hover:bg-gray-700">
-                  <i class="fa-solid ${isExpanded ? "fa-chevron-down" : "fa-chevron-right"} text-xs"></i>
-                </button>
-                ${renderEntityImage(subcategory, "h-10 w-10")}
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h5 class="truncate font-black text-blue-200">${escapeHtml(subcategory.name)}</h5>
-                    ${renderActiveBadge(subcategory.is_active)}
-                    <span class="rounded-lg border border-blue-800 bg-blue-950/40 px-2 py-1 text-[10px] font-black uppercase text-blue-300">Subcategory</span>
-                  </div>
-                  <p class="mt-1 text-[11px] text-gray-500">${subcategory.childcategories.length} child item(s) · ID ${escapeHtml(subcategory.id)}</p>
-                </div>
-              </div>
-
-              ${renderSubcategoryActions(subcategory, category)}
-            </div>
-
-            ${isExpanded ? `
-              <div class="mt-3 border-t border-blue-900/50 pt-3">
-                ${subcategory.childcategories.length
-                  ? `<div class="grid grid-cols-1 gap-3 xl:grid-cols-2">${subcategory.childcategories.map((childcategory) => renderChildcategoryNode(childcategory, subcategory)).join("")}</div>`
-                  : `<div class="rounded-xl border border-dashed border-gray-700 px-4 py-6 text-center text-xs text-gray-500">No child categories inside this subcategory.</div>`}
-              </div>
-            ` : ""}
-          </div>
-        </div>
-      `;
+    function catalogDraftKey(type, id) {
+      return JSON.stringify([type, String(id)]);
     }
 
-    function renderChildcategoryNode(childcategory, subcategory) {
-      const items = Array.isArray(childcategory.items) ? childcategory.items : [];
-      const counters = Array.isArray(childcategory.counter_items)
-        ? childcategory.counter_items
-        : [];
-      const balances = Array.isArray(childcategory.balance_items) ? childcategory.balance_items : [];
-      const days = Array.isArray(childcategory.days_items) ? childcategory.days_items : [];
-      const totalItems = items.length + counters.length + balances.length + days.length;
-
-      return `
-        <div class="overflow-hidden rounded-xl border border-purple-900/60 bg-purple-950/20">
-          <div class="p-3">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 items-center gap-3">
-                ${renderEntityImage(childcategory, "h-9 w-9")}
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h6 class="truncate font-bold text-purple-200">${escapeHtml(childcategory.name)}</h6>
-                    ${renderActiveBadge(childcategory.is_active)}
-                  </div>
-                  <p class="mt-1 text-[10px] uppercase tracking-wide text-gray-500">
-                    Child Category · ID ${escapeHtml(childcategory.id)} · ${totalItems} item(s)
-                  </p>
-                </div>
-              </div>
-              ${renderChildcategoryActions(childcategory, subcategory)}
-            </div>
-          </div>
-
-          <div class="border-t border-purple-900/50 bg-gray-950/25 p-3">
-            ${totalItems
-              ? `
-                <div class="grid grid-cols-1 gap-3">
-                  ${items.map((item) => renderPackageItemNode(item)).join("")}
-                  ${counters.map((item) => renderCounterItemNode(item)).join("")}
-                  ${balances.map((item) => renderBalanceItemNode(item)).join("")}
-                  ${days.map((item) => renderDaysItemNode(item)).join("")}
-                </div>
-              `
-              : `<div class="rounded-xl border border-dashed border-gray-700 px-4 py-5 text-center text-xs text-gray-500">No items inside this child category.</div>`}
-          </div>
-        </div>
-      `;
+    function catalogRowField(item, type, field, label, value, kind = "text") {
+      if (!isSuperAdmin) {
+        if (kind === "money" || kind === "number") return formatNumber(value);
+        if (kind === "boolean") return renderActiveBadge(Boolean(value));
+        return escapeHtml(value ?? "—");
+      }
+      const key = catalogDraftKey(type, item.id);
+      const draft = catalogDrafts.get(key);
+      const edited = draft && Object.prototype.hasOwnProperty.call(draft, field);
+      let current = edited ? draft[field] : (kind === "money" || kind === "number" ? formatNumber(value) : String(value ?? ""));
+      if (edited && (kind === "money" || kind === "number")) {
+        const formatted = { value: current };
+        formatMoneyField(formatted);
+        current = formatted.value;
+      }
+      const attrs = `data-field="${field}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" class="catalog-cell-input ${kind === "money" || kind === "number" ? "catalog-number" : ""}"`;
+      if (kind === "boolean") {
+        return `<select ${attrs}><option value="true" ${current === "true" ? "selected" : ""}>Active</option><option value="false" ${current === "false" ? "selected" : ""}>Inactive</option></select>`;
+      }
+      return `<input type="text" ${attrs} ${kind === "money" || kind === "number" ? 'inputmode="decimal" data-money="true" data-catalog-number="true"' : ""} value="${escapeHtml(current)}">`;
     }
 
-    function renderPackageItemNode(item) {
-      const valueText = item.unit
-        ? `${formatNumber(item.package_value)} ${escapeHtml(item.unit)}`
-        : formatNumber(item.package_value);
-
-      return `
-        <article class="rounded-xl border border-cyan-900/60 bg-cyan-950/15 p-3">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div class="flex min-w-0 items-start gap-3">
-              ${renderEntityImage(item, "h-12 w-12")}
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h6 class="font-black text-cyan-200">${escapeHtml(item.name)}</h6>
-                  ${renderActiveBadge(item.is_active)}
-                  <span class="rounded-lg border border-cyan-800 bg-cyan-950/40 px-2 py-1 text-[10px] font-black uppercase text-cyan-300">Package</span>
-                  <span class="rounded-lg border border-blue-800 bg-blue-950/30 px-2 py-1 text-[10px] font-black uppercase text-blue-300">${escapeHtml(item.company || "No company")}</span>
-                  ${item.auto_api
-                    ? `<span class="rounded-lg border border-emerald-700 bg-emerald-950/40 px-2 py-1 text-[10px] font-black uppercase text-emerald-300">Auto API · ${escapeHtml(item.api_function || "No function")}</span>`
-                    : `<span class="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-[10px] font-black uppercase text-gray-400">Manual</span>`}
-                </div>
-                ${item.description ? `<p class="mt-1 text-xs leading-5 text-gray-400">${escapeHtml(item.description)}</p>` : ""}
-                <div class="mt-2 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-wide">
-                  <span class="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-gray-300">Value: ${valueText}</span>
-                  <span class="rounded-lg border border-green-900 bg-green-950/30 px-2 py-1 text-green-300">Price LBP: ${formatNumber(item.price_lbp)}</span>
-                  <span class="rounded-lg border border-orange-900 bg-orange-950/30 px-2 py-1 text-orange-300">Cost LBP: ${formatNumber(item.cost_lbp)}</span>
-                  <span class="rounded-lg border border-green-900 bg-green-950/30 px-2 py-1 text-green-300">Price USD: $${formatNumber(item.price_usd)}</span>
-                  <span class="rounded-lg border border-orange-900 bg-orange-950/30 px-2 py-1 text-orange-300">Cost USD: $${formatNumber(item.cost_usd)}</span>
-                  <span class="rounded-lg border border-violet-900 bg-violet-950/30 px-2 py-1 text-violet-300">Validity: ${item.validity_days} day(s)</span>
-                  <span class="rounded-lg border border-gray-700 bg-gray-900 px-2 py-1 text-gray-400">ID ${escapeHtml(item.id)}</span>
-                </div>
-              </div>
-            </div>
-
-            ${isSuperAdmin ? `
-              <button type="button" onclick="openEditItemModal('${escapeJsString(item.id)}')" class="flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-cyan-800 bg-cyan-950/30 px-3 text-xs font-bold text-cyan-300 transition hover:bg-cyan-900/50" title="Edit item">
-                <i class="fa-solid fa-pen"></i>
-                Edit
-              </button>
-            ` : ""}
-          </div>
-        </article>
-      `;
+    function renderCatalogItemRow(item, type) {
+      const field = (name, label, value, kind) => catalogRowField(item, type, name, label, value, kind);
+      const money = (name, label) => field(name, label, item[name.replaceAll("-", "_")], "money");
+      const number = (name, label) => field(name, label, item[name.replaceAll("-", "_")], "number");
+      const labeled = (label, control) => `<label class="catalog-detail-field"><span>${label}</span>${control}</label>`;
+      let priceFields, unit, detailFields, activeField = "is-active";
+      const key = catalogDraftKey(type, item.id);
+      const detailsOpen = catalogDrafts.has(key) ? "open" : "";
+      if (type === "Package") {
+        priceFields = ["cost-lbp", "price-lbp", "retail-price-lbp", "cost-usd", "price-usd", "retail-price-usd"];
+        unit = number("package-value", "Package value") + field("unit", "Unit", item.unit);
+        detailFields = [
+          labeled("Validity days", number("validity-days","Validity days")),
+          labeled("Minimum", number("minimum-amount","Minimum amount")),
+          labeled("Maximum", number("maximum-amount","Maximum amount")),
+          labeled("Step", number("step-amount","Step amount")),
+          labeled("Message cost", money("message-cost","Message cost")),
+          labeled("Max per message", number("maximum-per-message","Maximum per message")),
+          labeled("SMS", field("sms","SMS",item.SMS)),
+        ];
+      } else if (type === "Counter" || type === "Balance") {
+        const suffix = type === "Counter" ? "per-unit" : "per-dollar";
+        priceFields = ["cost", "price", "retail-price"].map(x => x+"-"+suffix+"-lbp")
+          .concat(["cost", "price", "retail-price"].map(x => x+"-"+suffix+"-usd"));
+        unit = type === "Counter" ? field("unit","Unit",item.unit) : "Per dollar";
+        detailFields = [
+          labeled("Minimum",number("minimum-amount","Minimum amount")),
+          labeled("Maximum",number("maximum-amount","Maximum amount")),
+          labeled("Step",number("step-amount","Step amount")),
+          ...(type === "Balance" ? [labeled("Message cost",money("message-cost","Message cost")), labeled("Max per message",number("maximum-per-message","Maximum per message"))] : [])
+        ];
+      } else {
+        priceFields = ["full-card-price", "base-sene", "retail-base-sene", "base-dollar-amount", "balance-plus-price-per-dollar", "balance-minus-price-per-dollar"];
+        unit = "Days";
+        activeField = "active";
+        detailFields = [labeled("Split on",number("split-text-on","Split text on"))];
+      }
+      if (type !== "Days") detailFields.push(labeled("Company",field("company","Company",item.company)));
+      if (type === "Package" || type === "Counter") detailFields.push(labeled("Description",field("description","Description",item.description)));
+      if (type !== "Balance") detailFields.push(labeled("Image URL",field("image-url","Image URL",item.image_url)));
+      if (type === "Package" || type === "Days") {
+        const draft = catalogDrafts.get(key);
+        const auto = draft?.["auto-api"] ?? String(Boolean(item.auto_api));
+        detailFields.push(labeled("Auto API",isSuperAdmin
+          ? `<select class="catalog-cell-input" data-field="auto-api" aria-label="Auto API"><option value="true" ${auto==="true"?"selected":""}>Auto</option><option value="false" ${auto==="false"?"selected":""}>Manual</option></select>`
+          : escapeHtml(auto==="true"?"Auto":"Manual")));
+        detailFields.push(labeled("API function",field("api-function","API function",item.api_function)));
+      }
+      if (isSuperAdmin) {
+        const selectedChild = String(catalogDrafts.get(key)?.["childcategory-id"] ?? item.childcategory_id);
+        detailFields.push(labeled("Child category", `<select data-field="childcategory-id" aria-label="Child category" class="catalog-cell-input">${getAllChildcategories().map(child => `<option value="${escapeHtml(child.id)}" ${String(child.id)===selectedChild?"selected":""}>${escapeHtml(child.category_name)} / ${escapeHtml(child.subcategory_name)} / ${escapeHtml(child.name)}</option>`).join("")}</select>`));
+      }
+      detailFields.push(labeled("Sort order",number("sort-order","Sort order")));
+      const normalLabels = ["Cost LBP","Price LBP","Retail LBP","Cost USD","Price USD","Retail USD"];
+      const daysLabels = ["Card price","Base Sene","Retail Sene","Base dollar","Plus per dollar","Minus per dollar"];
+      return `<tr data-catalog-row="true" data-type="${type}" data-id="${escapeHtml(item.id)}" data-draft-key="${escapeHtml(key)}" oninput="recordCatalogDraft(this,event)" class="bg-gray-900/30 hover:bg-gray-700/30">
+        <td class="min-w-[165px] px-2 py-2"><div class="flex items-center gap-2">${renderEntityImage(item,"h-9 w-9")}<div class="min-w-0">${field("name","Item name",item.name)}<div class="mt-1 text-[10px] text-gray-400">ID ${escapeHtml(item.id)}</div></div></div></td>
+        <td class="whitespace-nowrap px-2 py-2 text-gray-300">${type}</td>
+        <td class="min-w-[86px] px-2 py-2"><div class="grid gap-1">${unit}</div></td>
+        ${priceFields.map((name,i) => `<td class="px-2 py-2 text-right font-mono tabular-nums">${type==="Days"?`<div class="mb-1 text-left text-[10px] text-gray-500">${daysLabels[i]}</div>`:""}${money(name, (type==="Days"?daysLabels:normalLabels)[i])}</td>`).join("")}
+        <td class="min-w-[130px] px-2 py-2"><details ${detailsOpen}><summary class="cursor-pointer text-xs font-bold text-blue-300">More fields</summary><div class="mt-2 grid gap-2">${detailFields.join("")}</div></details></td>
+        <td class="px-2 py-2">${field(activeField,"Status",type==="Days"?item.active:item.is_active,"boolean")}</td>
+        ${isSuperAdmin ? `<td class="px-2 py-2"><div class="flex flex-col gap-1"><button type="button" onclick="saveCatalogRow(this)" class="rounded-lg bg-emerald-600 px-3 py-2 font-bold text-white">Save</button><button type="button" onclick="resetCatalogRow(this)" class="rounded-lg border border-gray-600 px-3 py-1 text-gray-400">Cancel</button>${type==="Counter"?'<button type="button" onclick="deleteCatalogCounter(this)" class="rounded-lg border border-red-700 px-3 py-1 text-red-300">Delete</button>':""}</div></td>` : ""}
+      </tr>`;
     }
 
-    function renderCounterItemNode(item) {
-      return `
-        <article class="rounded-xl border border-green-200 bg-green-50 p-3">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div class="flex min-w-0 items-start gap-3">
-              ${renderEntityImage(item, "h-12 w-12")}
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h6 class="font-black text-green-800">${escapeHtml(item.name)}</h6>
-                  ${renderActiveBadge(item.is_active)}
-                  <span class="rounded-lg border border-green-300 bg-green-100 px-2 py-1 text-[10px] font-black uppercase text-green-800">Counter</span>
-                  <span class="rounded-lg border border-blue-300 bg-blue-100 px-2 py-1 text-[10px] font-black uppercase text-blue-800">${escapeHtml(item.company || "No company")}</span>
-                </div>
-                ${item.description ? `<p class="mt-1 text-xs leading-5 text-gray-500">${escapeHtml(item.description)}</p>` : ""}
-                <div class="mt-2 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-wide">
-                  <span class="rounded-lg border border-gray-700 bg-gray-800 px-2 py-1 text-gray-700">Unit: ${escapeHtml(item.unit || "-")}</span>
-                  <span class="rounded-lg border border-green-200 bg-green-100 px-2 py-1 text-green-800">LBP Price: ${formatNumber(item.price_per_unit_lbp)}</span>
-                  <span class="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-orange-700">LBP Cost: ${formatNumber(item.cost_per_unit_lbp)}</span>
-                  <span class="rounded-lg border border-green-200 bg-green-100 px-2 py-1 text-green-800">USD Price: ${formatNumber(item.price_per_unit_usd)}</span>
-                  <span class="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-orange-700">USD Cost: ${formatNumber(item.cost_per_unit_usd)}</span>
-                  <span class="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-blue-700">Range: ${formatNumber(item.minimum_amount)} → ${formatNumber(item.maximum_amount)}</span>
-                  <span class="rounded-lg border border-purple-200 bg-purple-50 px-2 py-1 text-purple-700">Step: ${formatNumber(item.step_amount)}</span>
-                  <span class="rounded-lg border border-gray-700 bg-gray-800 px-2 py-1 text-gray-500">ID ${escapeHtml(item.id)}</span>
-                </div>
-              </div>
-            </div>
-
-            ${isSuperAdmin ? `
-              <button type="button" onclick="openCounterModal('edit', '${escapeJsString(item.id)}')" class="flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-green-300 bg-green-100 px-3 text-xs font-bold text-green-800 transition hover:bg-green-200" title="Edit counter item">
-                <i class="fa-solid fa-pen"></i>
-                Edit
-              </button>
-            ` : ""}
-          </div>
-        </article>
-      `;
+    function recordCatalogDraft(row, event) {
+      if (!isSuperAdmin || !event.target.dataset.field) return;
+      const key = row.dataset.draftKey;
+      const draft = catalogDrafts.get(key) || {};
+      draft[event.target.dataset.field] = event.target.value;
+      catalogDrafts.set(key, draft);
     }
 
-    function renderBalanceItemNode(item) {
-      return `
-        <article class="rounded-xl border border-purple-800 bg-purple-950/30 p-3">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h6 class="font-black text-purple-200">${escapeHtml(item.name)}</h6>
-                ${renderActiveBadge(item.is_active)}
-                <span class="rounded-lg border border-purple-700 px-2 py-1 text-[10px] font-black text-purple-300">BALANCE</span>
-                <span class="rounded-lg border border-blue-700 px-2 py-1 text-[10px] text-blue-300">${escapeHtml(item.company)}</span>
-              </div>
-              <div class="mt-2 flex flex-wrap gap-2 text-[10px] font-bold">
-                <span>LBP price: ${formatNumber(item.price_per_dollar_lbp)}</span>
-                <span>USD price: ${formatNumber(item.price_per_dollar_usd)}</span>
-                <span>Message: ${formatNumber(item.message_cost)}</span>
-                <span>Range: ${formatNumber(item.minimum_amount)} → ${formatNumber(item.maximum_amount)}</span>
-                <span>Step: ${formatNumber(item.step_amount)}</span>
-                <span>ID ${escapeHtml(item.id)}</span>
-              </div>
-            </div>
-            ${isSuperAdmin ? `<button type="button" onclick="openBalanceModal('edit', '', '${escapeJsString(item.id)}')" class="rounded-lg border border-purple-700 px-3 py-2 text-xs font-bold text-purple-300">Edit</button>` : ""}
-          </div>
-        </article>`;
+    function resetCatalogRow(button) {
+      if (catalogInlineSaving) return;
+      catalogDrafts.delete(button.closest("tr").dataset.draftKey);
+      renderCategoriesTree();
     }
 
-    function renderDaysItemNode(item) {
-      return `
-        <article class="rounded-xl border border-amber-800 bg-amber-950/30 p-3">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h6 class="font-black text-amber-200">${escapeHtml(item.name)}</h6>
-                ${renderActiveBadge(item.active)}
-                <span class="rounded-lg border border-amber-700 px-2 py-1 text-[10px] font-black text-amber-300">DAYS</span>
-                ${item.auto_api
-                  ? `<span class="rounded-lg border border-green-700 px-2 py-1 text-[10px] font-black text-green-300">AUTO API</span>`
-                  : `<span class="rounded-lg border border-gray-600 px-2 py-1 text-[10px] text-gray-500">MANUAL</span>`}
-              </div>
-              <div class="mt-2 flex flex-wrap gap-2 text-[10px] font-bold">
-                <span>Card: ${formatNumber(item.full_card_price)}</span>
-                <span>Base $: ${formatNumber(item.base_dollar_amount)}</span>
-                <span>Base Sene: ${formatNumber(item.base_sene)}</span>
-                <span>Plus/$: ${formatNumber(item.balance_plus_price_per_dollar)}</span>
-                <span>Minus/$: ${formatNumber(item.balance_minus_price_per_dollar)}</span>
-                <span>Split On: ${formatNumber(item.split_text_on)}</span>
-                ${item.api_function ? `<span>API: ${escapeHtml(item.api_function)}</span>` : ""}
-                <span>ID ${escapeHtml(item.id)}</span>
-              </div>
-            </div>
-            ${isSuperAdmin ? `<button type="button" onclick="openDaysModal('edit', '', '${escapeJsString(item.id)}')" class="rounded-lg border border-amber-700 px-3 py-2 text-xs font-bold text-amber-300">Edit</button>` : ""}
-          </div>
-        </article>`;
+    async function deleteCatalogCounter(button) {
+      if (!isSuperAdmin || catalogInlineSaving) return;
+      const row = button.closest("tr");
+      if (row.dataset.type !== "Counter") return;
+      openCounterModal("edit", row.dataset.id, "", true);
+      await deleteCounterItemFromModal();
+    }
+
+    async function saveCatalogRow(button) {
+      if (!isSuperAdmin || catalogInlineSaving) return;
+      const row = button.closest("tr");
+      const {type, id, draftKey} = row.dataset;
+      const itemList = {Package:packageItems, Counter:counterItems, Balance:balanceItems, Days:daysItems}[type];
+      const item = itemList?.find(entry => String(entry.id) === id);
+      if (!item) { showStatus("Item not found. Refresh the catalog.", "error"); return; }
+      const draft = catalogDrafts.get(draftKey);
+      if (!draft || !Object.keys(draft).length) { showStatus("No changes to save.", "info"); return; }
+      const prefix = {Package:"item",Counter:"counter",Balance:"balance",Days:"days"}[type];
+      const inputs = Array.from(row.querySelectorAll("[data-field]"));
+      for (const input of inputs) {
+        if (input.dataset.catalogNumber === "true") {
+          const value = input.value.trim().replaceAll(",", "");
+          if (!/^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(value) || !Number.isFinite(Number(value))) {
+            showStatus(input.getAttribute("aria-label") + " must be a valid number.", "error");
+            input.focus(); return;
+          }
+        }
+      }
+
+      catalogInlineSaving = true;
+      button.disabled = true;
+      button.textContent = "Saving...";
+      inputs.forEach(input => input.disabled = true);
+      try {
+        // Populate the existing form in memory, without displaying a dialog.
+        // Its existing validators and submit function handle the actual API call.
+        if (type === "Package") prepareItemModal("edit", item, item.childcategory_id, true);
+        else if (type === "Counter") openCounterModal("edit", id, "", true);
+        else if (type === "Balance") openBalanceModal("edit", "", id, true);
+        else openDaysModal("edit", "", id, true);
+
+        for (const input of inputs) {
+          if (!Object.prototype.hasOwnProperty.call(draft,input.dataset.field)) continue;
+          const target = document.getElementById(prefix+"-"+input.dataset.field);
+          if (!target) throw new Error("Unknown field: "+input.dataset.field);
+          target.value = input.dataset.catalogNumber === "true" ? input.value.replaceAll(",","") : input.value;
+        }
+        if (type === "Package") toggleItemApiFunctionField();
+        if (type === "Days") toggleDaysApiFunctionField();
+        const form = document.getElementById(prefix+"-form");
+        if (!form.checkValidity()) {
+          const invalid = Array.from(form.elements).find(control => control.willValidate && !control.validity.valid);
+          showStatus((invalid?.id || "Item field") + ": " + (invalid?.validationMessage || "Invalid value."), "error");
+          return;
+        }
+        const submit = {Package:submitItemForm,Counter:submitCounterForm,Balance:submitBalanceForm,Days:submitDaysForm}[type];
+        const succeeded = await submit({ preventDefault() {} });
+        if (succeeded) {
+          catalogDrafts.delete(draftKey);
+          renderCategoriesTree();
+        }
+      } catch (error) {
+        showStatus(error.message, "error");
+      } finally {
+        catalogInlineSaving = false;
+        button.disabled = false;
+        button.textContent = "Save";
+        inputs.forEach(input => input.disabled = false);
+      }
     }
 
     function renderEntityImage(entity, sizeClass) {
@@ -1805,7 +1786,7 @@
       prepareItemModal("edit", item, item.childcategory_id);
     }
 
-    function prepareItemModal(mode, item, childcategoryId) {
+    function prepareItemModal(mode, item, childcategoryId, inline = false) {
       document.getElementById("item-form").reset();
       document.getElementById("item-mode").value = mode;
       document.getElementById("item-id").value = item?.id ?? "";
@@ -1847,7 +1828,9 @@
       document.getElementById("item-submit-button").textContent =
         mode === "create" ? "Create Item" : "Save Changes";
 
+      if (inline) return;
       const modal = document.getElementById("item-modal");
+      formatMoneyFields(modal);
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       window.setTimeout(() => document.getElementById("item-name")?.focus(), 50);
@@ -2035,6 +2018,7 @@
           "success"
         );
         await loadCategoriesTree();
+        return true;
       } catch (error) {
         showStatus(error.message, "error");
       } finally {
@@ -2056,7 +2040,7 @@
         : options;
     }
 
-    function openCounterModal(mode, id = "", childcategoryId = "") {
+    function openCounterModal(mode, id = "", childcategoryId = "", inline = false) {
       if (!isSuperAdmin) return;
 
       const item = mode === "edit"
@@ -2106,7 +2090,9 @@
         mode !== "edit"
       );
 
+      if (inline) return;
       const modal = document.getElementById("counter-modal");
+      formatMoneyFields(modal);
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       window.setTimeout(() => document.getElementById("counter-name")?.focus(), 50);
@@ -2200,6 +2186,7 @@
           "success"
         );
         await loadCounterItems();
+        return true;
       } catch (error) {
         showStatus(error.message, "error");
       } finally {
@@ -2230,7 +2217,7 @@
       }
     }
 
-    function openBalanceModal(mode, childcategoryId = "", itemId = "") {
+    function openBalanceModal(mode, childcategoryId = "", itemId = "", inline = false) {
       if (!isSuperAdmin) return;
 
       const form = document.getElementById("balance-form");
@@ -2300,7 +2287,9 @@
       document.getElementById("balance-submit-button").textContent =
         isCreate ? "Create Item" : "Save Changes";
 
+      if (inline) return;
       const modal = document.getElementById("balance-modal");
+      formatMoneyFields(modal);
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
@@ -2402,6 +2391,7 @@
           "success"
         );
         await loadBalanceItems();
+        return true;
       } catch (error) {
         showStatus(error.message, "error");
       } finally {
@@ -2419,7 +2409,7 @@
       if (!autoApi) input.value = "";
     }
 
-    function openDaysModal(mode, childcategoryId = "", itemId = "") {
+    function openDaysModal(mode, childcategoryId = "", itemId = "", inline = false) {
       if (!isSuperAdmin) return;
 
       const form = document.getElementById("days-form");
@@ -2468,7 +2458,9 @@
       document.getElementById("days-submit-button").textContent =
         isCreate ? "Create Item" : "Save Changes";
 
+      if (inline) return;
       const modal = document.getElementById("days-modal");
+      formatMoneyFields(modal);
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       window.setTimeout(() => document.getElementById("days-name")?.focus(), 50);
@@ -2594,6 +2586,7 @@
           "success"
         );
         await loadDaysItems();
+        return true;
       } catch (error) {
         showStatus(error.message, "error");
       } finally {
@@ -2833,13 +2826,41 @@
     function formatNumber(value) {
       return new Intl.NumberFormat("en-GB", {
         minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 20,
       }).format(toNumericValue(value));
     }
 
     function getInputValue(id) {
-      return String(document.getElementById(id)?.value ?? "").trim();
+      const field = document.getElementById(id);
+      const value = String(field?.value ?? "").trim();
+      return field?.dataset.money === "true" ? value.replaceAll(",", "") : value;
     }
+
+    function formatMoneyField(field) {
+      const raw = field.value.trim().replaceAll(",", "");
+      if (!/^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(raw)) return;
+      const [whole, fraction] = raw.split(".");
+      field.value = (whole || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
+        (fraction === undefined ? "" : "." + fraction);
+    }
+
+    function formatMoneyFields(container) {
+      container.querySelectorAll("input[data-money]").forEach(formatMoneyField);
+    }
+
+    document.addEventListener("focusin", event => {
+      if (event.target.matches("input[data-money]")) {
+        event.target.value = event.target.value.replaceAll(",", "");
+      }
+    });
+    document.addEventListener("focusout", event => {
+      if (event.target.matches("input[data-money]") && event.target.validity.valid) formatMoneyField(event.target);
+    });
+    // Blur native number controls before their wheel default action; scroll remains enabled.
+    document.addEventListener("wheel", () => {
+      const field = document.activeElement;
+      if (field?.matches("input[type=number]")) field.blur();
+    }, { capture: true, passive: true });
 
     function escapeHtml(value) {
       return String(value ?? "")
